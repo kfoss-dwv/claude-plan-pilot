@@ -53,6 +53,7 @@ The fence's first info word picks the component.
 | `go path/x.go:212 before [bug]` then `go path/x.go:212 after` | adjacent pair; changed lines auto-marked (after green; before red with `bug`, else violet). Lone `before` = today's code, unmarked |
 | `pseudo-go [path]` | pseudo-code in that language, tagged pseudo |
 | `flow` / `erd` | the l1-flow-svg / l1-erd-svg JSON spec; `"id"` required and unique; optional `"caption"` |
+| `testflow send` | names a `flow` fence's `"id"`; one `T20 cool [via a,b]` line per test (its id, the node it ends on, `via` nodes when two paths reach it). Each test's details are the GFM table row whose first cell is its id. `### <node id>` sections right after it, to the end of the fold, are that step's notes: above a `---` line (blank line before it) they show before the step's tests, below it after |
 | `question q4` | `title:` line, `context:` line, then `- value* Label — consequence` lines (`*` = recommended; no options = free text; `placeholder:` optional) |
 | `challenge c1` | `title:` (the claim), then the argument as markdown |
 | `files` | a path line, then `- change` lines; repeat |

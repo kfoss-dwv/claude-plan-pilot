@@ -26,7 +26,8 @@ section recipe. Start from `template.md` beside this file; front matter `type: l
 5. `## Verify {#p-verify}`: `- [ ]` checks.
 
 Tabs: `plan, questions, testing`. Testing is on by default: a `## Tests` fold with the
-T1… table. Add `challenges` only when the user asks.
+T1… table, then a `testflow` coverage fold on the Plan tab's flow (l2-plan-writer
+`references/sections.md`). Add `challenges` only when the user asks.
 
 ## Worked example
 

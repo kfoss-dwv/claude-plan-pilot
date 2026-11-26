@@ -61,3 +61,10 @@ TODO(plan) one line naming the cases.
 | T1 | TODO(plan) | `TODO(plan)` | TODO(plan) |
 
 Not covered: TODO(plan) and what watches it instead.
+
+## Flow coverage {#t-flow}
+TODO(plan) one line: the tests laid on the Plan tab's flow.
+
+```testflow TODO-plan-flow
+T1 entry
+```

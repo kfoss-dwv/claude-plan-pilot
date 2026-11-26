@@ -183,6 +183,7 @@ class Page:
         self.ids, self.qids, self.cids, self.spec_ids = set(), [], [], []
         self.css = set()
         self.has = {"questions": None, "challenges": None}
+        self.rows = None
 
     def err(self, line, msg):
         self.errors.append(f"{self.path.name}:{line}: {msg}" if line else msg)
@@ -337,6 +338,16 @@ def chart(page, tok, args):
         return f'<div class="callout bug" data-md="{rng(tok)}"><h3>{kind} failed</h3><p>{esc(e)}</p></div>'
     for w in err.getvalue().splitlines():
         page.warn(line, w.strip())
+    body = tag_figure(page, kind, tok, figs)
+    src, first = fence_lines(tok), tok.map[0] + 2
+    cap_line = next((first + i for i, ln in enumerate(src) if '"caption"' in ln), line)
+    cap = f'<p class="cap" data-md="{cap_line}-{cap_line}">{inline(caption)}</p>' if caption else ""
+    return f'<div class="fig fig-{kind}" data-md="{rng(tok)}">\n{body}\n{cap}</div>'
+
+
+def tag_figure(page, kind, tok, figs):
+    """Join the l1 figures and point every node and edge at its line in the spec fence `tok`."""
+    line = tok.map[0] + 1
     page.css.add(kind)
     src = fence_lines(tok)
     first = tok.map[0] + 2
@@ -370,9 +381,171 @@ def chart(page, tok, args):
 
     body = "\n".join(figs)
     body = re.sub(r'data-node="([^"]*)"', tag_node, body)
-    body = re.sub(r'data-edge="([^"]*)"', tag_edge, body)
-    cap = f'<p class="cap" data-md="{find(chr(34) + "caption" + chr(34)) or line}-{find(chr(34) + "caption" + chr(34)) or line}">{inline(caption)}</p>' if caption else ""
-    return f'<div class="fig fig-{kind}" data-md="{rng(tok)}">\n{body}\n{cap}</div>'
+    return re.sub(r'data-edge="([^"]*)"', tag_edge, body)
+
+
+# ---------- test flow: a page's flow chart with tests laid on it as paths ----------
+
+TF_LINE = re.compile(r"^(\S+)\s+(\S+)(?:\s+via\s+(\S.*))?$")
+
+
+def flow_spec(page, fid):
+    """The (fence token, spec) of the page's ```flow fence whose "id" is fid."""
+    for t in page.tokens:
+        if t.type == "fence" and fence_kind(t) == "flow":
+            try:
+                spec = json.loads(t.content)
+            except ValueError:
+                continue
+            if isinstance(spec, dict) and spec.get("id") == fid and not spec_problem("flow", spec):
+                return t, spec
+    return None, None
+
+
+def flow_graph(spec):
+    """Nodes, edges and entry points of the flow's proposed (after) view."""
+    keep = lambda x: isinstance(x, dict) and x.get("only") != "before"  # noqa: E731
+    nodes = {n["id"]: n for n in spec["nodes"] if keep(n)}
+    edges = [(e["from"], e["to"]) for e in spec.get("edges") or []
+             if keep(e) and e.get("from") in nodes and e.get("to") in nodes]
+    targets = {b for _, b in edges}
+    starts = [i for i, n in nodes.items() if n.get("shape") == "start"] or [i for i in nodes if i not in targets]
+    return nodes, edges, starts
+
+
+def flow_paths(graph, end, via, cap=64):
+    """Every simple path from an entry to `end` that passes through all of `via` (at most cap+1)."""
+    _, edges, starts = graph
+    found = []
+
+    def walk(path):
+        if len(found) > cap:
+            return
+        if path[-1] == end:
+            if all(v in path for v in via):
+                found.append(path)
+            return
+        for a, b in edges:
+            if a == path[-1] and b not in path:
+                walk(path + [b])
+    for s in starts:
+        walk([s])
+    return found
+
+
+def table_rows(page):
+    """{first cell's text: (line, [(header, cell html), ...])} over every GFM table on the page."""
+    if page.rows is None:
+        page.rows, head, cells, in_head, tr = {}, [], [], False, None
+        for t in page.tokens:
+            if t.type in ("thead_open", "thead_close"):
+                in_head = t.type == "thead_open"
+            elif t.type == "tr_open":
+                cells, tr = [], t
+            elif t.type == "inline" and tr is not None:
+                cells.append(t.content)
+            elif t.type == "tr_close":
+                if in_head:
+                    head = cells
+                elif cells:
+                    key = re.sub(r"[`*_]", "", cells[0]).strip()
+                    if key and key not in page.rows:
+                        page.rows[key] = (tr.map[0] + 1, [(h, inline(c)) for h, c in zip(head[1:], cells[1:])])
+                tr = None
+    return page.rows
+
+
+def testflow(page, tok, args, cells=()):
+    line = tok.map[0] + 1
+
+    def bad(msg):
+        page.err(line, f"testflow: {msg}")
+        return f'<div class="callout bug" data-md="{rng(tok)}"><h3>Bad testflow</h3><p>{esc(msg)}</p></div>'
+    fid = args[0] if args else ""
+    if not fid:
+        return bad("name the flow it lays tests on: ```testflow <flow id>")
+    ftok, spec = flow_spec(page, fid)
+    if not spec:
+        return bad(f'no ```flow fence with "id": "{fid}" on this page')
+    graph = flow_graph(spec)
+    nodes = graph[0]
+    rows = table_rows(page)
+    tests, seen = [], set()
+    for i, raw in enumerate(fence_lines(tok)):
+        ln, n = raw.strip(), line + 1 + i
+        if not ln or ln.startswith("#"):
+            continue
+        m = TF_LINE.match(ln)
+        if not m:
+            page.err(n, f"testflow: `{ln}` is not `<test id> <end node> [via node,node]`")
+            continue
+        tid, end, via = m.group(1), m.group(2), [v for v in re.split(r"[,\s]+", m.group(3) or "") if v]
+        unknown = [x for x in [end, *via] if x not in nodes]
+        if unknown:
+            page.err(n, f"testflow {fid}: {', '.join(unknown)} is not a node of flow {fid}")
+            continue
+        if tid in seen:
+            page.err(n, f"testflow {fid}: {tid} is listed twice")
+            continue
+        seen.add(tid)
+        paths = flow_paths(graph, end, via)
+        if not paths:
+            page.err(n, f"testflow {fid}: no path from the entry reaches {end}" + (f" via {', '.join(via)}" if via else ""))
+            continue
+        if len(paths) > 1:
+            fork = sorted({x for p in paths for x in p} - set.intersection(*(set(p) for p in paths)))
+            page.err(n, f"testflow {fid}: {len(paths)} paths reach {end}; add `via` with one of {', '.join(fork[:6])}")
+            continue
+        row = rows.get(tid)
+        if not row:
+            page.warn(n, f"testflow {fid}: {tid} has no table row on this page (a row whose first cell is {tid})")
+        tests.append({"id": tid, "end": end, "path": paths[0], "md": f"{row[0]}-{row[0]}" if row else f"{n}-{n}",
+                      "fields": row[1] if row else []})
+
+    mod = l1("flow")
+    view = "after" if mod.has_views(spec) else "flow"
+    drawn = {k: v for k, v in spec.items() if k != "caption"}
+    drawn["id"] = f"{fid}-tests"                     # the Plan tab's figure keeps the plain svg ids
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):    # the flow fence itself reports layout warnings
+            fig = mod.render(drawn, view)[1]
+    except (SystemExit, Exception) as e:
+        return bad(f"flow {fid} failed to draw: {e}")
+    body = tag_figure(page, "flow", ftok, [fig])
+
+    notes, done = [], set()
+    for nid, h, blocks in cells:
+        hl = h[0].map[0] + 1
+        if nid not in nodes:
+            page.err(hl, f"testflow {fid}: ### {nid} is not a node of flow {fid}; a cell heading is a node id")
+        elif nid in done:
+            page.err(hl, f"testflow {fid}: two cells for {nid}")
+        done.add(nid)
+        end = (blocks[-1][0] if blocks else h[0]).map[1]
+        cut = next((k for k, b in enumerate(blocks) if b[0].type == "hr"), len(blocks))   # above --- = before the tests
+        after = (f'\n{render_blocks(page, blocks[cut:cut + 1])}\n<div class="tf-cell-body tf-after">\n'
+                 f'{render_blocks(page, blocks[cut + 1:])}\n</div>') if cut < len(blocks) else ""
+        notes.append(f'<div class="tf-cell" data-cell="{esc(nid)}" data-md="{hl}-{end}">'
+                     f'<h4 data-md="{rng(h[0])}">{esc((nodes.get(nid) or {}).get("name", nid))} <code>{esc(nid)}</code></h4>'
+                     f'<div class="tf-cell-body tf-before">\n{render_blocks(page, blocks[:cut])}\n</div>{after}</div>')
+    notes_html = (f'<details class="tf-notes"><summary>Step notes ({len(notes)})</summary>\n' + "\n".join(notes) +
+                  "\n</details>\n") if notes else ""
+
+    def subs(n):
+        s = n.get("sub") or []
+        return [s] if isinstance(s, str) else [str(x) for x in s]
+    data = {"flow": fid, "order": list(nodes), "edges": [f"{a}>{b}" for a, b in graph[1]],
+            "nodes": {i: {"name": str(n.get("name", i)), "sub": subs(n), "shape": n.get("shape", "action")} for i, n in nodes.items()},
+            "tests": tests}
+    stops = [i for i, n in nodes.items() if n.get("shape") == "stop"]
+    covered = len({t["end"] for t in tests} & set(stops))
+    stat = f'{len(tests)} test{"" if len(tests) == 1 else "s"} · {covered}/{len(stops)} stops covered'
+    data_json = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return (f'<div class="testflow" data-md="{rng(tok)}" data-flow="{esc(fid)}">\n'
+            f'<p class="tf-stat">{esc(stat)}</p>\n'
+            f'<div class="fig fig-flow" data-md="{rng(ftok)}">\n{body}\n</div>\n{notes_html}'
+            f'<script type="application/json" class="tf-data">{data_json}</script>\n'
+            f'</div>')
 
 
 def parse_keyed(tok):
@@ -625,7 +798,10 @@ COMPONENTS = [
     {"name": "Collapsible headers", "write": "`## 03 Title {#p-03}`; the first paragraph under it is the gist; `{.open}` starts it expanded",
      "renders": "`<details>` fold whose gist hides when open", "notes": "Every H2 folds. A leading two-digit number renders as the fold number. Each panel with folds gets an Expand all button; `#p-03` opens that fold."},
     {"name": "Charts", "fence": "flow", "write": "```` ```flow ```` or ```` ```erd ```` fence holding the l1 JSON spec, optional `\"caption\"` key",
-     "renders": "inline SVG figure(s) from l1-flow-svg / l1-erd-svg, CSS inlined once per page", "notes": "A before/after flow spec renders as two figures. Every node carries `data-node` + `data-md` (the line of its `\"id\"`), so it can be commented on."},
+     "renders": "inline SVG figure(s) from l1-flow-svg / l1-erd-svg, CSS inlined once per page", "notes": "A before/after flow spec renders as two figures. Every node carries `data-node` + `data-md` (the line of its `\"id\"`), so it can be commented on. Enlarge opens it full page: drag to pan, scroll to zoom."},
+    {"name": "Test flow", "fence": "testflow", "write": "```` ```testflow send ```` naming a flow fence's `\"id\"`, then one `T20 cool [via a,b]` line per test: its id and the node it ends on. `### <node id>` sections after it, to the end of the fold, are that step's notes; a `---` line splits a note into before and after the step's tests",
+     "renders": "the flow again with test coverage: uncovered steps and edges dashed amber, a test count on each stop node, step notes in a fold. Enlarge opens it full page with a side panel per step",
+     "notes": "Draws the flow's proposed view. A test's details are the GFM table row whose first cell is its id. Click a stop node, then a test ending there, to light its path. No path, or more than one without `via`, fails check."},
     {"name": "Charts (erd)", "fence": "erd", "write": "```` ```erd ```` fence", "renders": "ERD figure", "notes": "Tables tag `data-node=\"table\"`, columns `data-node=\"table.col\"`.", "hidden": True},
     {"name": "Q/A boxes", "fence": "question", "write": "```` ```question q4 ```` with `title:`, `context:`, then `- value* Label — consequence` lines (`*` = recommended; no options = free text)",
      "renders": "answer card: radio options + textarea", "notes": "Saves to `answers.q4` in the state file; shows the agent's `review` and `applied` notes. \"Copy answers as text\" covers all cards."},
@@ -646,7 +822,7 @@ COMPONENTS = [
     {"name": "Comments + copy to Claude", "write": "nothing", "renders": "select text or click a chart node → comment popover; open comments show as margin pins",
      "notes": "Saves to `comments` in the state file. Copy one or \"Copy all open\" gives `plan.md:42-47 (node x)` + quote + comment."},
 ]
-FENCES = {"flow": chart, "erd": chart, "question": question_card, "challenge": challenge_card,
+FENCES = {"flow": chart, "erd": chart, "testflow": testflow, "question": question_card, "challenge": challenge_card,
           "files": files_list, "ledger": ledger, "html-block": html_block}
 assert {c["fence"] for c in COMPONENTS if c.get("fence")} == set(FENCES)
 
@@ -727,6 +903,17 @@ def render_blocks(page, blocks):
         if t.type == "fence" and is_code(t, "before") and i + 1 < len(blocks) and is_code(blocks[i + 1][0], "after"):
             out.append(code_pair(page, t, blocks[i + 1][0]))
             i += 2
+            continue
+        if t.type == "fence" and fence_kind(t) == "testflow":
+            cells, j = [], i + 1                     # each ### after it, to the fold's end, is one step's notes
+            while j < len(blocks) and blocks[j][0].type == "heading_open" and blocks[j][0].tag == "h3":
+                k = j + 1
+                while k < len(blocks) and not (blocks[k][0].type == "heading_open" and blocks[k][0].tag == "h3"):
+                    k += 1
+                cells.append((heading_text(blocks[j]).strip("` "), blocks[j], blocks[j + 1:k]))
+                j = k
+            out.append(testflow(page, t, t.info.split()[1:], cells))
+            i = j
             continue
         if t.type == "fence" and fence_kind(t) in ("ledger", "question", "challenge"):
             kind, j = fence_kind(t), i

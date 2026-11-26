@@ -30,6 +30,15 @@ Optional `flow` of what the tests cover (stages as containers, each test a node)
 `## Tests` fold with a table: id · covers · call/setup · expect (ids `T1…` in run order).
 End with "Not covered:" and what watches those paths instead.
 
+When the Plan tab has a `flow` of the endpoint, add a `## <Name> flow coverage` fold per flow
+with a `testflow <flow id>` fence: one `T20 cool` line per test that runs that flow, naming
+the stop node it ends on (`via a,b` only when check says two paths reach it). It redraws the
+flow with every step no test reaches marked, and reads each test's details from the table
+row, so don't repeat them. Tests that chain endpoints stay off it. `### <node id>` sections
+after the fence hold notes for that step. Above a `---` line (blank line before it) is context
+shown before the tests: the input the rows vary, the causes they cover. Below it is what the
+rows assert or leave out.
+
 ## Challenging the design (`# Challenging the design`, only on request)
 `challenge c1` fences, most severe first: the claim as `title:`, the argument grounded in
 code or the plan, and the alternative it points to.

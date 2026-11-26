@@ -1,4 +1,5 @@
 """T1 golden renders · T2 data-md mapping + fidelity · T3 lint and contract cases."""
+import json
 import os
 import re
 import sys
@@ -185,6 +186,48 @@ class T3Lint(unittest.TestCase):
         contract = (render.SKILL / "CONTRACT.md").read_text()
         for kind in render.FENCES:
             self.assertIn(f"`{kind}", contract, kind)
+
+
+FORK = ('# Plan\n```flow\n{"id": "f", "nodes": [{"id": "in", "shape": "start", "name": "In"}, {"id": "ok", "shape": "decision", "name": "Ok?"},'
+        ' {"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "end", "shape": "stop", "name": "200"}, {"id": "bad", "shape": "stop", "name": "400"},'
+        ' {"id": "old", "name": "Old", "only": "before"}],'
+        ' "edges": [{"from": "in", "to": "ok"}, {"from": "ok", "to": "a"}, {"from": "ok", "to": "b"}, {"from": "ok", "to": "bad"},'
+        ' {"from": "a", "to": "end"}, {"from": "b", "to": "end"}]}\n```\n# Testing\n'
+        '| Test | Covers | Expect |\n|---|---|---|\n| T1 | f.bad | `400` |\n| T2 | f.via-a | 200 |\n\n## Coverage\nGist.\n\n')
+
+
+class T4TestFlow(unittest.TestCase):
+    def tf(self, out):
+        return json.loads(re.search(r'<script type="application/json" class="tf-data">(.*?)</script>', out).group(1))
+
+    def test_paths_rows_and_cells(self):
+        page, out = build(HEAD + FORK + '```testflow f\nT1 bad\nT2 end via a\n```\n\n### a\nNote on **A**.\n\n### end\nAbove.\n\n---\n\nBelow.\n')
+        self.assertEqual(page.errors, [])
+        d = self.tf(out)
+        self.assertEqual([t["path"] for t in d["tests"]], [["in", "ok", "bad"], ["in", "ok", "a", "end"]])
+        self.assertEqual(d["tests"][0]["fields"], [["Covers", "f.bad"], ["Expect", "<code>400</code>"]])
+        self.assertNotIn("old", d["nodes"])                       # before-only nodes are not on the proposed flow
+        self.assertIn("2 tests · 2/2 stops covered", out)
+        self.assertIn('id="f-tests-after-ah"', out)                # its own svg ids, apart from the Plan figure's
+        self.assertIn('<div class="tf-cell" data-cell="a"', out)
+        self.assertIn("<strong>A</strong>", out)
+        self.assertNotIn("<h3", out.split('class="testflow"')[1])  # the ### headings became cells
+        self.assertRegex(out, r'tf-before">\n<p data-md="\d+-\d+">Above.</p>\n+</div>\n<hr data-md="\d+-\d+">\n<div class="tf-cell-body tf-after">\n<p data-md="\d+-\d+">Below.</p>')
+
+    def test_ambiguous_path_needs_via(self):
+        e = build(HEAD + FORK + '```testflow f\nT2 end\n```\n')[0].errors
+        self.assertTrue(any("2 paths reach end; add `via`" in x for x in e), e)
+
+    def test_unknown_node_flow_cell_and_line(self):
+        self.assertTrue(any("nope is not a node" in x for x in build(HEAD + FORK + '```testflow f\nT1 nope\n```\n')[0].errors))
+        self.assertTrue(any('no ```flow fence with "id": "g"' in x for x in build(HEAD + FORK + '```testflow g\nT1 bad\n```\n')[0].errors))
+        self.assertTrue(any("### zz is not a node" in x for x in build(HEAD + FORK + '```testflow f\nT1 bad\n```\n\n### zz\nx\n')[0].errors))
+        self.assertTrue(any("not `<test id> <end node>" in x for x in build(HEAD + FORK + '```testflow f\nT1\n```\n')[0].errors))
+
+    def test_missing_row_warns(self):
+        page, _ = build(HEAD + FORK + '```testflow f\nT9 bad\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertTrue(any("T9 has no table row" in w for w in page.warns))
 
 
 if __name__ == "__main__":

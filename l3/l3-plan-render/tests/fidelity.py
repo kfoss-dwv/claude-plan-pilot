@@ -29,7 +29,7 @@ from markdown_it import MarkdownIt  # noqa: E402
 md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 SKIP_TEXT = {"script", "style", "title", "svg"}
-FENCE_KINDS = {"flow", "erd", "question", "challenge", "files", "ledger", "html-block"}
+FENCE_KINDS = {"flow", "erd", "testflow", "question", "challenge", "files", "ledger", "html-block"}
 
 
 class Tree(HTMLParser):
@@ -61,6 +61,8 @@ class Tree(HTMLParser):
         if tag == "code":
             self.code += 1
         if tag in VOID:
+            if a.get("data-md"):                      # an <hr> has no close tag to record it at
+                self.by_md.setdefault(a["data-md"], []).append("")
             return
         rec = {"tag": tag, "md": a.get("data-md"), "buf": []}
         self.stack.append(rec)
@@ -146,8 +148,8 @@ def blocks_of(tokens):
 def expected_fence_text(tok):
     kind = (tok.info.split() or [""])[0]
     body = tok.content
-    if kind in ("flow", "erd"):
-        return ""                                         # checked via node ids
+    if kind in ("flow", "erd", "testflow"):
+        return ""                                         # checked via node ids; testflow lines are data
     if kind in ("question", "challenge"):
         out, rest = [], []
         for ln in body.splitlines():
@@ -224,6 +226,8 @@ def check(md_path, html_path):
                 n["questions"] += 1
             elif kind == "challenge":
                 n["challenges"] += 1
+            elif kind == "testflow":
+                n["figures"] += 1                         # redraws a flow fence's nodes, counted there
             elif kind in ("flow", "erd"):
                 n["figures"] += 1
                 try:
