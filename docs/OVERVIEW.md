@@ -61,7 +61,7 @@ claude-plan-pilot/
 │   ├── plugin.json                 name, version, skills paths, userConfig
 │   └── marketplace.json            the repo is its own marketplace
 ├── package.json  .husky/           husky: pre-commit render lock, commit-msg trailer
-├── scripts/render_lock.py          any change under l3/ needs l2/l2-plan-writer + a reason on the tty
+├── scripts/render_lock.py          any change under l3/ needs a reason on the tty; contract drift is blocked
 ├── tests/test_render_lock.py       T5
 ├── tests/eval/                     the fixed eval prompt + runner + aggregate
 ├── .cursor/BUGBOT.md               docs must change with the code

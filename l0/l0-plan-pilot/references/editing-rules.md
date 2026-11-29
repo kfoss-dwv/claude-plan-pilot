@@ -6,9 +6,8 @@
 | L2    | l2-simple-code-change, l2-large-code-write    | free                                    |
 | L2    | l2-plan-writer                                | free; must match render-contract        |
 | L3    | l3-plan-render                                | only for a "major render change":       |
-|       |                                               | husky blocks the commit unless          |
-|       |                                               | l2-plan-writer changes with it, then    |
-|       |                                               | asks you for a confirmation message     |
+|       |                                               | husky asks you for a reason before the  |
+|       |                                               | commit lands                            |
 
 - A new plan type is a new adapter dir under `l2/` (SKILL.md + template.md, ~60 lines) that
   uses existing components. Add it to l0-plan-pilot's routing list. Nothing else changes.

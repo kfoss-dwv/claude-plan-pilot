@@ -49,10 +49,11 @@ The fence's first info word picks the component.
 
 | info string | body |
 |---|---|
-| `go path/x.go:212` | real code; the path:line renders as a locator |
+| `go path/x.go:212` | real code; the path:line renders as a locator. The language word colours it (go, ts/js, py, json, sql, sh, yaml; `pseudo-<lang>` too); anything else stays plain |
 | `go path/x.go:212 before [bug]` then `go path/x.go:212 after` | adjacent pair; changed lines auto-marked (after green; before red with `bug`, else violet). Lone `before` = today's code, unmarked |
 | `pseudo-go [path]` | pseudo-code in that language, tagged pseudo |
-| `flow` / `erd` | the l1-flow-svg / l1-erd-svg JSON spec; `"id"` required and unique; optional `"caption"` |
+| `flow` / `erd` | the l1-flow-svg / l1-erd-svg JSON spec; `"id"` required and unique; optional `"caption"`. `### <node id>` sections right after a `flow` fence, to the end of the fold, are that node's notes: hidden on the page, shown in the Enlarge viewer's side panel when the node is clicked |
+| `testflow send` | names a `flow` fence's `"id"`; one `T20 cool [via a,b]` line per test (its id, the node it ends on, `via` nodes when two paths reach it; when one path is contained in every other, it is taken without `via`). Each test's details are the GFM table row whose first cell is its id. `### <node id>` sections right after it, to the end of the fold, are that step's notes: above a `---` line (blank line before it) they show before the step's tests, below it after. A code fence in a note whose info names a test (`ts path/x.test.ts T20`) is that test's code: it opens under the test's card |
 | `question q4` | `title:` line, `context:` line, then `- value* Label — consequence` lines (`*` = recommended; no options = free text; `placeholder:` optional) |
 | `challenge c1` | `title:` (the claim), then the argument as markdown |
 | `files` | a path line, then `- change` lines; repeat |
@@ -66,6 +67,7 @@ Consecutive `question`, `challenge` or `ledger` fences group into one card list 
 - `> [!bug] Title` (also `[!ok]`, `[!note]`, `[!warn]`): callout; the rest of the quote is its body.
 - `- [ ] item` lists: check list.
 - GFM tables, lists, `code`, **bold**, links: as markdown.
+- Table relations: a table header ending ` #` holds each row's key (the cell's first code span); one ending ` >` holds the keys the row links to (every code span). The marks are stripped. Clicking a related row lights the rows it links to and the rows linking to it, within the tab. A link to no key, a key declared twice, or two `#` columns in one table fails check.
 
 ## Example {#example}
 ````markdown

@@ -1,4 +1,5 @@
 """T1 golden renders · T2 data-md mapping + fidelity · T3 lint and contract cases."""
+import json
 import os
 import re
 import sys
@@ -70,7 +71,17 @@ class T2Mapping(unittest.TestCase):
         out = out.split('<div class="page">', 1)[1].split('id="plan-js"')[0]   # skip the CSS
         self.assertEqual(out.count("ln-bug"), 1)
         self.assertEqual(out.count("ln-add"), 1)
-        self.assertIn('class="ln ln-bug" data-md="8-8">y := 2', out)
+        self.assertIn('class="ln ln-bug" data-md="8-8">y := <span class="tk-num">2</span>', out)
+
+    def test_code_is_coloured_per_line(self):
+        st = {}
+        self.assertEqual(render.highlight("go", "func F(s string) { // why", st),
+                         '<span class="tk-kw">func</span> <span class="tk-fn">F</span>(s <span class="tk-ty">string</span>) { <span class="tk-com">// why</span>')
+        self.assertEqual(render.highlight("go", "a := `x", st), 'a := <span class="tk-str">`</span><span class="tk-str">x</span>')
+        self.assertEqual(render.highlight("go", "y` + 1", st), '<span class="tk-str">y`</span> + <span class="tk-num">1</span>')
+        self.assertEqual(render.highlight("json", '{"k": "<v>"}', {}), '{<span class="tk-key">&quot;k&quot;</span>: <span class="tk-str">&quot;&lt;v&gt;&quot;</span>}')
+        self.assertIsNone(render.hl_lang("text"))
+        self.assertEqual(render.hl_lang("pseudo-golang"), "go")
 
     def test_before_without_bug_is_focus(self):
         page, out = build(HEAD + "# Plan\n```go a.go before\na\n```\n```go a.go after\nb\n```\n")
@@ -185,6 +196,110 @@ class T3Lint(unittest.TestCase):
         contract = (render.SKILL / "CONTRACT.md").read_text()
         for kind in render.FENCES:
             self.assertIn(f"`{kind}", contract, kind)
+
+
+FORK = ('# Plan\n```flow\n{"id": "f", "nodes": [{"id": "in", "shape": "start", "name": "In"}, {"id": "ok", "shape": "decision", "name": "Ok?"},'
+        ' {"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "end", "shape": "stop", "name": "200"}, {"id": "bad", "shape": "stop", "name": "400"},'
+        ' {"id": "old", "name": "Old", "only": "before"}],'
+        ' "edges": [{"from": "in", "to": "ok"}, {"from": "ok", "to": "a"}, {"from": "ok", "to": "b"}, {"from": "ok", "to": "bad"},'
+        ' {"from": "a", "to": "end"}, {"from": "b", "to": "end"}]}\n```\n# Testing\n'
+        '| Test | Covers | Expect |\n|---|---|---|\n| T1 | f.bad | `400` |\n| T2 | f.via-a | 200 |\n\n## Coverage\nGist.\n\n')
+
+
+class T4TestFlow(unittest.TestCase):
+    def tf(self, out):
+        return json.loads(re.search(r'<script type="application/json" class="tf-data">(.*?)</script>', out).group(1))
+
+    def test_paths_rows_and_cells(self):
+        page, out = build(HEAD + FORK + '```testflow f\nT1 bad\nT2 end via a\n```\n\n### a\nNote on **A**.\n\n### end\nAbove.\n\n---\n\nBelow.\n')
+        self.assertEqual(page.errors, [])
+        d = self.tf(out)
+        self.assertEqual([t["path"] for t in d["tests"]], [["in", "ok", "bad"], ["in", "ok", "a", "end"]])
+        self.assertEqual(d["tests"][0]["fields"], [["Covers", "f.bad"], ["Expect", "<code>400</code>"]])
+        self.assertNotIn("old", d["nodes"])                       # before-only nodes are not on the proposed flow
+        self.assertIn("2 tests · 2/2 stops covered", out)
+        self.assertIn('id="f-tests-after-ah"', out)                # its own svg ids, apart from the Plan figure's
+        self.assertIn('<div class="tf-cell" data-cell="a"', out)
+        self.assertIn("<strong>A</strong>", out)
+        self.assertNotIn("<h3", out.split('class="testflow"')[1])  # the ### headings became cells
+        self.assertRegex(out, r'tf-before">\n<p data-md="\d+-\d+">Above.</p>\n+</div>\n<hr data-md="\d+-\d+">\n<div class="tf-cell-body tf-after">\n<p data-md="\d+-\d+">Below.</p>')
+
+    def test_test_code_is_tagged(self):
+        page, out = build(HEAD + FORK + '```testflow f\nT1 bad\n```\n\n### bad\n```ts t/x.test.ts T1\nit("T1")\n```\n```ts t/y.ts T9\nx\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertIn('<div class="code-block" data-test="T1"', out)
+        self.assertIn('<div class="loc">t/x.test.ts<span class="tag tag-test">T1</span>', out)
+        self.assertIn('<div class="loc">t/y.ts T9</div>', out)      # T9 isn't on this flow: a plain locator
+
+    def test_ambiguous_path_needs_via(self):
+        e = build(HEAD + FORK + '```testflow f\nT2 end\n```\n')[0].errors
+        self.assertTrue(any("2 paths reach end; add `via`" in x for x in e), e)
+
+    def test_direct_path_needs_no_via(self):
+        detour = ('# Plan\n```flow\n{"id": "d", "nodes": [{"id": "in", "shape": "start", "name": "In"}, {"id": "ok", "shape": "decision", "name": "Ok?"},'
+                  ' {"id": "y", "name": "Retry"}, {"id": "end", "shape": "stop", "name": "200"}],'
+                  ' "edges": [{"from": "in", "to": "ok"}, {"from": "ok", "to": "end"}, {"from": "ok", "to": "y"}, {"from": "y", "to": "end"}]}\n```\n'
+                  '# Testing\n| Test | Covers |\n|---|---|\n| T1 | direct |\n| T2 | retry |\n\n## Coverage\nGist.\n\n')
+        page, out = build(HEAD + detour + '```testflow d\nT1 end\nT2 end via y\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertEqual([t["path"] for t in self.tf(out)["tests"]], [["in", "ok", "end"], ["in", "ok", "y", "end"]])
+
+    def test_unknown_node_flow_cell_and_line(self):
+        self.assertTrue(any("nope is not a node" in x for x in build(HEAD + FORK + '```testflow f\nT1 nope\n```\n')[0].errors))
+        self.assertTrue(any('no ```flow fence with "id": "g"' in x for x in build(HEAD + FORK + '```testflow g\nT1 bad\n```\n')[0].errors))
+        self.assertTrue(any("### zz is not a node" in x for x in build(HEAD + FORK + '```testflow f\nT1 bad\n```\n\n### zz\nx\n')[0].errors))
+        self.assertTrue(any("not `<test id> <end node>" in x for x in build(HEAD + FORK + '```testflow f\nT1\n```\n')[0].errors))
+
+    def test_missing_row_warns(self):
+        page, _ = build(HEAD + FORK + '```testflow f\nT9 bad\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertTrue(any("T9 has no table row" in w for w in page.warns))
+
+
+REL = ("## M\nGist.\n\n| Metric | Alarm # | Note |\n|---|---|---|\n| `A` | `a-alarm` | x |\n| `B` | — | y |\n\n"
+       "| Composite | Alarms > |\n|---|---|\n| `c` | `a-alarm`, `a-alarm` |\n")
+
+
+class T5TableRelations(unittest.TestCase):
+    def test_keys_links_and_stripped_marks(self):
+        page, out = build(HEAD + REL)
+        self.assertEqual(page.errors, [])
+        self.assertIn('<th>Alarm</th>', out)
+        self.assertIn('<th>Alarms</th>', out)
+        self.assertNotRegex(out, r"<th>[^<]*(#|&gt;)</th>")
+        self.assertRegex(out, r'<tr data-md="\d+-\d+" data-key="a-alarm">')
+        self.assertRegex(out, r'<tr data-md="\d+-\d+" data-links="\[&quot;a-alarm&quot;\]">')   # deduped
+        self.assertEqual(len(re.findall(r"<tr [^>]*data-key=", out)), 1)                        # `—` leaves B unkeyed
+
+    def test_plain_tables_unchanged(self):
+        _, out = build(HEAD + "## M\nGist.\n\n| Test | Expect |\n|---|---|\n| T1 | `x` |\n")
+        self.assertEqual(re.findall(r"<tr [^>]*data-(?:key|links)=", out), [])
+
+    def test_lint(self):
+        self.assertTrue(any("`zz` links to no row" in x for x in build(HEAD + REL.replace("`a-alarm`, `a-alarm`", "`zz`"))[0].errors))
+        self.assertTrue(any("key `a-alarm` is also declared" in x for x in build(HEAD + REL.replace("| `B` | — |", "| `B` | `a-alarm` |"))[0].errors))
+        self.assertTrue(any("two `#` columns" in x for x in build(HEAD + REL.replace("| Note |", "| Note # |"))[0].errors))
+
+
+class T5FlowNotes(unittest.TestCase):
+    PLAN = FORK.split("# Testing")[0]
+
+    def test_notes_hide_until_the_viewer(self):
+        page, out = build(HEAD + self.PLAN + '\n### a\nWhat **A** does.\n\n```pseudo-go\nx := a()\n```\n\n### end\nDone.\n')
+        self.assertEqual(page.errors, [])
+        host = out.split('<div class="flownotes" data-flow="f">')[1]
+        self.assertIn('<div class="fn-notes" hidden>', host)
+        self.assertIn('<div class="tf-cell" data-cell="a"', host)
+        self.assertIn("<strong>A</strong>", host)
+        self.assertNotIn("<h3", host)                              # the ### headings became notes
+        d = json.loads(re.search(r'class="fn-data">(.*?)</script>', out).group(1))
+        self.assertEqual(d["notes"], ["a", "end"])
+        self.assertEqual(d["nodes"]["ok"], {"name": "Ok?", "sub": [], "shape": "decision"})
+
+    def test_plain_flow_and_unknown_node(self):
+        self.assertNotIn('class="flownotes"', build(HEAD + self.PLAN)[1])
+        e = build(HEAD + self.PLAN + '\n### zz\nx\n')[0].errors
+        self.assertTrue(any("flow f: ### zz is not a node of flow f" in x for x in e), e)
 
 
 if __name__ == "__main__":

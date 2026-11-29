@@ -12,6 +12,7 @@ A registry, one renderer per construct; `check` lints, `components` prints the t
 - Every block carries `data-md="a-b"`; chart nodes point at their `"id"` line.
 - Code pairs: difflib marks after = green, before = red (`bug`) or violet.
 - html-block: `<script>`, `on*`, `javascript:` stripped.
+- Table relations: `table_relations` strips ` #` / ` >` header marks and stamps `data-key` / `data-links` on rows before rendering; plan.js lights related rows on click.
 - Finds L1 by `Path(__file__).parents[3]`, never `~/.claude/skills`.
 
 ## serve.py {#serve}

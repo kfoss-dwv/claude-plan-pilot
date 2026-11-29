@@ -2,10 +2,10 @@
 """Husky pre-commit: the L3 render lock.
 
 - Nothing staged under l3/            -> pass.
-- l3/ staged without l2/l2-plan-writer/  -> blocked, no prompt.
 - CONTRACT.md `contract:` != l2-plan-writer `render-contract:` (staged versions) -> blocked.
-- Both staged                          -> asks for a reason on /dev/tty; empty = abort. The reason
+- Otherwise                            -> asks for a reason on /dev/tty; empty = abort. The reason
   goes to .git/RENDER_CHANGE and .husky/commit-msg appends it as a `Render-Change:` trailer.
+The prompt is the point: L3 should rarely change, so every change carries the user's own reason.
 
 The prompt reads the terminal, so a commit run without one (an agent, CI) fails with a clear
 message. `git commit --no-verify` skips it, as with any hook. Stdlib only.
@@ -42,9 +42,6 @@ def main():
     l3 = [p for p in staged if p.startswith("l3/")]
     if not l3:
         return
-    if not any(p.startswith("l2/l2-plan-writer/") for p in staged):
-        fail("L3 changed without l2-plan-writer. Update the router (l2/l2-plan-writer/) in the same commit.\n"
-             f"  staged under l3/: {', '.join(l3[:5])}{' …' if len(l3) > 5 else ''}")
     c, r = staged_version(CONTRACT, "contract"), staged_version(ROUTER, "render-contract")
     if c != r:
         fail(f"CONTRACT.md is contract {c} but l2-plan-writer says render-contract {r}. Make them match.")

@@ -22,3 +22,6 @@ Plans that change this plugin's own skills go to `docs/levels/lN/<skill>/<skill>
 
 ## Serve {#serve}
 After `render.py` passes, `serve.py start DIR` runs directly (no subagent) and the URL goes to the user.
+
+## Editing rules {#editing}
+`references/editing-rules.md`: who may edit which level. L3 only on a "major render change"; the husky lock asks the user for a reason on any `l3/` commit and blocks contract drift. It doesn't require an L2 change.

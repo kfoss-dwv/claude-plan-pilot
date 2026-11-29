@@ -3,7 +3,7 @@
 <title>Saved carts API</title>
 <meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="b38ef126ac4b">
+<meta name="plan-build" content="33f4f4907c9b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -236,9 +236,12 @@
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* code tokens (render.py highlight); kept off the semantic red/blue/violet/amber/green */
+  --tk-kw: #8250df; --tk-str: #0a3069; --tk-com: #6e7781; --tk-num: #0550ae; --tk-fn: #953800; --tk-ty: #116329; --tk-key: #116329;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
     --bg: #12161d; --surface: #1a1f28; --fg: #e3e7ee; --muted: #9aa4b5; --line: #2c3340; --code-bg: #20262f;
     --brand: #f08a4b; --brand-soft: #3a2518;
     --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40;
@@ -248,6 +251,7 @@
   }
 }
 :root[data-theme="dark"] {
+  --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
   --bg: #12161d; --surface: #1a1f28; --fg: #e3e7ee; --muted: #9aa4b5; --line: #2c3340; --code-bg: #20262f;
   --brand: #f08a4b; --brand-soft: #3a2518;
   --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40;
@@ -286,6 +290,13 @@ th { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacin
 tr:last-child td { border-bottom: none; }
 td code { white-space: nowrap; overflow-wrap: normal; }
 td.id { font-family: var(--font-mono); font-size: 12.5px; color: var(--brand); font-weight: 500; white-space: nowrap; }
+/* table relations (render.py `#` / `>` headers): violet = the clicked row and the rows related to it */
+tr[data-key], tr[data-links] { cursor: pointer; }
+:is(tr[data-key], tr[data-links]):not(.rel-sel, .rel-lit):hover td { background: var(--bg); }
+tr.rel-sel td, tr.rel-lit td { background: var(--focus-soft); }
+tr.rel-sel td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
+tr.rel-lit td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--focus) 45%, transparent); }
+tr.rel-dim td { opacity: .45; }
 ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
 .muted { color: var(--muted); }
 .note { border-left: 3px solid var(--warn); background: var(--surface); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14px; }
@@ -444,8 +455,8 @@ blockquote { margin: 0; padding: 4px 14px; border-left: 3px solid var(--line); c
 @media (max-width: 960px) { .c-pin { right: 4px; top: 4px; } }
 svg [data-node].has-comment > :first-child { stroke: var(--focus) !important; stroke-width: 2.5px !important; }
 svg [data-node] { cursor: pointer; }
-.c-add { position: absolute; z-index: 20; font: 600 12px var(--font-sans); background: var(--fg); color: var(--bg); border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-.c-pop { position: absolute; z-index: 21; width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.c-add { position: absolute; z-index: 40; font: 600 12px var(--font-sans); background: var(--fg); color: var(--bg); border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.c-pop { position: absolute; z-index: 41; width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
 .c-pop .c-ref, .c-item .c-ref { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
 .c-pop blockquote, .c-item blockquote { font-size: 13px; max-height: 6em; overflow: auto; }
 .c-pop textarea { min-height: 70px; }
@@ -462,6 +473,114 @@ svg [data-node] { cursor: pointer; }
 @keyframes flash { from { box-shadow: 0 0 0 4px var(--focus-soft); } to { box-shadow: 0 0 0 4px transparent; } }
 .check li.done { color: var(--muted); }
 .check li.done::before { background: var(--ok); border-color: var(--ok); }
+
+/* test flow inline: the flow again, with what no test reaches dashed amber */
+.fig { position: relative; }
+.fig-zoom { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 10px; font-size: 12px; }
+.testflow { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tf-stat { margin: 0; font: 600 12.5px var(--font-mono); color: var(--muted); }
+svg .tf-unc .nd-shape { stroke: var(--warn) !important; stroke-dasharray: 6 5; }
+svg .ed.tf-unc { stroke: var(--warn) !important; stroke-dasharray: 6 5; }
+.tf-badge rect { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.tf-badge text { font: 700 11px var(--font-sans); fill: var(--fg); }
+.tf-badge.unc rect { stroke: var(--warn); }
+.tf-badge.unc text { fill: var(--warn); }
+.tf-notes summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.tf-notes[open] summary { margin-bottom: 10px; }
+.tf-cell { border-top: 1px solid var(--line); padding: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.tf-cell h4 { margin: 0; font-size: 14px; }
+.tf-cell-body { display: flex; flex-direction: column; gap: 12px; }
+
+/* chart viewer (Enlarge). Always dark; colours from the Test Flow View mockup. The page and flow
+   tokens are re-pointed here so the moved svg, step notes and comment pins draw dark too. */
+html.pv-open { overflow: hidden; }
+#pv { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column;
+  --pv-bg: #0E0E10; --pv-canvas: #121214; --pv-dot: #2A2A31; --pv-panel: #141417; --pv-card: #1B1B20; --pv-card-on: #25141A;
+  --pv-line: #222227; --pv-line2: #2C2C33; --pv-fg: #F5F5F7; --pv-muted: #A6A6B0; --pv-body: #C9C9D1;
+  --pv-path: #FF385C; --pv-unc: #F5A524;
+  --bg: var(--pv-bg); --surface: var(--pv-card); --fg: var(--pv-fg); --muted: var(--pv-muted); --line: var(--pv-line2); --code-bg: #0B0B0D;
+  --brand: var(--pv-path); --brand-soft: var(--pv-card-on); --warn: var(--pv-unc); --warn-soft: rgba(245,165,36,.08);
+  --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40; --focus: #B795F0; --focus-soft: #2A2140; --ok: #6CC495; --ok-soft: #17301F;
+  --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
+  background: var(--pv-bg); color: var(--pv-fg); }
+#pv[hidden] { display: none; }
+#pv .flow { --flow-surface: var(--pv-card); --flow-band: #17171B; --flow-line: var(--pv-line2); --flow-fg: var(--pv-fg); --flow-muted: #8A8A94;
+  --flow-bug: #F2726B; --flow-bug-soft: #3A1F1C; --flow-new: #82AEF5; --flow-new-soft: #1A2A40; --flow-warn: #E4A74C; --flow-warn-soft: #352812;
+  --flow-focus: #B795F0; --flow-focus-soft: #2A2140; --flow-ok: #6CC495; --flow-ok-soft: #17301F; }
+.pv-top { flex: 0 0 auto; min-height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 18px; border-bottom: 1px solid var(--pv-line); flex-wrap: wrap; }
+.pv-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pv-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pv-muted); }
+.pv-name { margin: 0; font: 600 15px var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-stat { font-size: 12px; font-weight: 600; color: #E4E4EA; background: var(--pv-card); border: 1px solid var(--pv-line2); border-radius: 999px; padding: 5px 11px; white-space: nowrap; }
+.pv-grow { flex: 1 1 auto; }
+.pv-zoom { display: flex; align-items: center; gap: 2px; background: #17171B; border: 1px solid var(--pv-line2); border-radius: 999px; padding: 3px; }
+.pv-zoom button { min-width: 32px; height: 32px; border-radius: 999px; border: none; background: transparent; color: var(--pv-fg); font: 600 16px var(--font-sans); cursor: pointer; }
+.pv-zoom .pv-fit { margin-left: 4px; padding: 0 14px; background: var(--pv-fg); color: #121214; font-size: 13px; font-weight: 700; }
+.pv-pct { min-width: 48px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pv-x { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 999px; border: 1px solid var(--pv-line2); background: #222228; color: var(--pv-fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+#pv button:focus-visible, #pv [data-node]:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+#pv [data-node]:focus:not(:focus-visible) { outline: none; }
+.pv-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.pv-canvas { flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-color: var(--pv-canvas); background-image: radial-gradient(var(--pv-dot) 1.2px, transparent 1.2px); }
+.pv-canvas.dragging { cursor: grabbing; }
+.pv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pv-world svg { overflow: visible; }
+.pv-hint { position: absolute; left: 16px; bottom: 16px; margin: 0; max-width: calc(100% - 32px); background: rgba(23,23,27,.94); border: 1px solid var(--pv-line2); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--pv-muted); }
+.pv-pill { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--pv-card); border: 1.5px solid var(--pv-path); border-radius: 999px; padding: 6px 6px 6px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.45); max-width: calc(100% - 32px); white-space: nowrap; font-size: 13px; }
+.pv-pill[hidden] { display: none; }
+.pv-pill .k, .pv-psteps { color: var(--pv-muted); }
+.pv-pname { overflow: hidden; text-overflow: ellipsis; }
+.pv-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--pv-path); flex: 0 0 auto; }
+.pv-panel { flex: 0 0 var(--pv-panel-w, 400px); max-width: 100%; box-sizing: border-box; overflow-y: auto; background: var(--pv-panel); border-left: 1px solid var(--pv-line); display: flex; flex-direction: column; }
+.pv-panel[hidden] { display: none; }
+.pv-grip { flex: 0 0 8px; margin: 0 -4px; position: relative; z-index: 1; cursor: col-resize; touch-action: none; }
+.pv-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+.pv-grip:hover::after, .pv-grip.dragging::after, .pv-grip:focus-visible::after { background: var(--pv-path); }
+.pv-grip[hidden] { display: none; }
+.pv-head, .pv-sec { padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--pv-line); }
+.pv-row { display: flex; align-items: center; gap: 8px; }
+.pv-kind { font-size: 12px; font-weight: 700; color: #121214; background: var(--pv-fg); border-radius: 999px; padding: 4px 10px; }
+.pv-muted { font-size: 12px; color: var(--pv-muted); }
+.pv-h { margin: 0; font: 700 20px/1.25 var(--font-mono); overflow-wrap: anywhere; }
+.pv-sub { margin: 0; font-size: 14px; line-height: 1.55; color: var(--pv-body); }
+.pv-gap { display: flex; flex-direction: column; gap: 3px; background: rgba(245,165,36,.08); border: 1px dashed var(--pv-unc); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #D4D4DA; }
+.pv-gap b { color: var(--pv-unc); }
+.pv-sec h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--pv-fg); text-transform: none; letter-spacing: 0; }
+.pv-test { background: var(--pv-card); border: 1.5px solid var(--pv-line2); border-radius: 14px; overflow: hidden; }
+.pv-test-btn { text-align: left; width: 100%; box-sizing: border-box; background: none; border: none; padding: 12px 14px; color: var(--pv-fg); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.pv-test-code { padding: 0 10px 10px; }
+.pv-test-code pre { font-size: 12px; }
+.pv-notes .code-block[data-test] { display: none; }
+.pv-test.on { background: var(--pv-card-on); border-color: var(--pv-path); }
+.pv-test-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pv-test-id { font: 600 13px var(--font-mono); }
+.pv-test-name { font-size: 13.5px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.pv-test-grid { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; font-size: 13px; line-height: 1.45; color: #E4E4EA; }
+.pv-test-grid .k { color: var(--pv-muted); font-weight: 600; }
+.pv-test code { overflow-wrap: anywhere; }
+.pv-cta { font-size: 12.5px; font-weight: 700; color: var(--pv-body); }
+.pv-test.on .pv-cta { color: var(--pv-path); }
+.pv-notes .tf-cell-body { display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.pv-foot { padding: 18px 22px 24px; }
+.pv-comment { width: 100%; height: 44px; border-radius: 12px; border: none; background: linear-gradient(90deg, #E61E4D, #D70466); color: #FFFFFF; font: 700 14px var(--font-sans); cursor: pointer; }
+#pv svg.tf-pathing [data-node]:not(.tf-on), #pv svg.tf-pathing .ed:not(.tf-on) { opacity: .4; }
+#pv svg .tf-on .nd-shape { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; filter: drop-shadow(0 0 8px rgba(255,56,92,.35)); }
+#pv svg .ed.tf-on { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; stroke-dasharray: none; }
+#pv svg .tf-sel .nd-shape { stroke: #FFFFFF !important; stroke-width: 3px !important; }
+.fn-dot { display: none; }
+#pv svg .fn-dot { display: inline; fill: var(--pv-path); stroke: var(--pv-canvas); stroke-width: 2px; }
+#pv.pv-tf svg [data-node] { cursor: pointer; }
+#pv svg .tf-sel .tf-badge rect, #pv svg .tf-on .tf-badge rect { fill: var(--pv-fg); stroke: var(--pv-fg); }
+#pv svg .tf-sel .tf-badge text, #pv svg .tf-on .tf-badge text { fill: #121214; }
+@media (max-width: 720px) {
+  .pv-body { flex-direction: column; }
+  .pv-grip { display: none; }
+  .pv-panel { flex: 0 0 auto; max-height: 55vh; border-left: none; border-top: 1px solid var(--pv-line); }
+}
+.tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
+.tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-ty { color: var(--tk-ty); } .tk-key { color: var(--tk-key); }
+.tag-test { background: var(--brand-soft); color: var(--brand); }
 </style>
 </head><body>
 <!-- generated from plan.md by l3-plan-render; edit the .md, not this file -->
@@ -479,7 +598,7 @@ svg [data-node] { cursor: pointer; }
 <div class="panel-tools"><button type="button" class="btn" data-fold-all>Expand all</button></div>
 <section id="p-context" data-md="13-20"><details class="fold"><summary><h2 data-md="13-13">Context</h2><p class="gist" data-md="14-14">Carts live in Redis for 24 hours and are tied to one session, so a shopper who switches devices starts over.</p></summary>
 <div class="fold-body">
-<div class="code-block" data-md="16-20"><div class="loc">services/shop/cart/store.go:40</div><pre><code class="language-go"><span class="ln" data-md="17-17">func (s *Store) Put(ctx context.Context, c Cart) error {</span><span class="ln" data-md="18-18">	return s.redis.Set(ctx, &quot;cart:&quot;+c.SessionID, c.JSON(), 24*time.Hour).Err()</span><span class="ln" data-md="19-19">}</span></code></pre></div>
+<div class="code-block" data-md="16-20"><div class="loc">services/shop/cart/store.go:40</div><pre><code class="language-go"><span class="ln" data-md="17-17"><span class="tk-kw">func</span> (s *<span class="tk-ty">Store</span>) <span class="tk-fn">Put</span>(ctx context.<span class="tk-ty">Context</span>, c <span class="tk-ty">Cart</span>) <span class="tk-ty">error</span> {</span><span class="ln" data-md="18-18">	<span class="tk-kw">return</span> s.redis.<span class="tk-fn">Set</span>(ctx, <span class="tk-str">&quot;cart:&quot;</span>+c.<span class="tk-ty">SessionID</span>, c.<span class="tk-fn">JSON</span>(), <span class="tk-num">24</span>*time.<span class="tk-ty">Hour</span>).<span class="tk-fn">Err</span>()</span><span class="ln" data-md="19-19">}</span></code></pre></div>
 </div></details></section>
 <section id="p-flow" data-md="22-55"><details class="fold" open><summary><h2 data-md="22-22">Flow</h2><p class="gist" data-md="23-23">Save copies the Redis cart into Postgres under the account; restore re-prices each line before it becomes the live cart.</p></summary>
 <div class="fold-body">
@@ -628,12 +747,12 @@ svg [data-node] { cursor: pointer; }
 <section id="p-01" data-md="74-90"><details class="fold"><summary><h2 data-md="74-74"><span class="n">01</span>Migration</h2><p class="gist" data-md="75-75">Create <code>saved_carts</code> with an index on <code>account_id</code>.</p></summary>
 <div class="fold-body">
 <div class="files" data-md="77-80"><div class="file" data-md="78-79"><div class="path">migrations/0042_saved_carts.sql</div><ul><li data-md="79-79"><code>CREATE TABLE saved_carts (...)</code> + index on <code>account_id</code>.</li></ul></div></div>
-<div class="code-block" data-md="82-90"><div class="loc">migrations/0042_saved_carts.sql</div><pre><code class="language-sql"><span class="ln" data-md="83-83">CREATE TABLE saved_carts (</span><span class="ln" data-md="84-84">  id uuid PRIMARY KEY,</span><span class="ln" data-md="85-85">  account_id uuid NOT NULL REFERENCES accounts(id),</span><span class="ln" data-md="86-86">  lines jsonb NOT NULL,</span><span class="ln" data-md="87-87">  expires_at timestamptz NOT NULL</span><span class="ln" data-md="88-88">);</span><span class="ln" data-md="89-89">CREATE INDEX saved_carts_account ON saved_carts (account_id);</span></code></pre></div>
+<div class="code-block" data-md="82-90"><div class="loc">migrations/0042_saved_carts.sql</div><pre><code class="language-sql"><span class="ln" data-md="83-83"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> <span class="tk-fn">saved_carts</span> (</span><span class="ln" data-md="84-84">  id uuid <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,</span><span class="ln" data-md="85-85">  account_id uuid <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> REFERENCES <span class="tk-fn">accounts</span>(id),</span><span class="ln" data-md="86-86">  lines jsonb <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,</span><span class="ln" data-md="87-87">  expires_at timestamptz <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span></span><span class="ln" data-md="88-88">);</span><span class="ln" data-md="89-89"><span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> saved_carts_account <span class="tk-kw">ON</span> <span class="tk-fn">saved_carts</span> (account_id);</span></code></pre></div>
 </div></details></section>
 <section id="p-02" data-md="92-111"><details class="fold"><summary><h2 data-md="92-92"><span class="n">02</span>Save + restore handlers</h2><p class="gist" data-md="93-93">Two handlers; restore re-prices through the pricing service and drops lines that no longer exist.</p></summary>
 <div class="fold-body">
 <div class="files" data-md="95-99"><div class="file" data-md="96-98"><div class="path">services/shop/cart/saved.go</div><ul><li data-md="97-97"><code>Save(ctx, cartID)</code>: ownership check, insert row.</li><li data-md="98-98"><code>Restore(ctx, savedID)</code>: re-price, write the live cart.</li></ul></div></div>
-<div class="code-block pseudo" data-md="101-108"><div class="loc">services/shop/cart/saved.go<span class="tag tag-pseudo">pseudo · go</span></div><pre><code class="language-go"><span class="ln" data-md="102-102">func Restore(ctx, savedID) (Cart, error) {</span><span class="ln" data-md="103-103">	saved := db.Get(savedID)            // 404 when missing or expired</span><span class="ln" data-md="104-104">	quotes := pricing.Quote(saved.Lines)</span><span class="ln" data-md="105-105">	lines := keep(saved.Lines, quotes)  // drop discontinued SKUs, take new prices</span><span class="ln" data-md="106-106">	return store.Put(Cart{Lines: lines})</span><span class="ln" data-md="107-107">}</span></code></pre></div>
+<div class="code-block pseudo" data-md="101-108"><div class="loc">services/shop/cart/saved.go<span class="tag tag-pseudo">pseudo · go</span></div><pre><code class="language-go"><span class="ln" data-md="102-102"><span class="tk-kw">func</span> <span class="tk-fn">Restore</span>(ctx, savedID) (<span class="tk-ty">Cart</span>, <span class="tk-ty">error</span>) {</span><span class="ln" data-md="103-103">	saved := db.<span class="tk-fn">Get</span>(savedID)            <span class="tk-com">// 404 when missing or expired</span></span><span class="ln" data-md="104-104">	quotes := pricing.<span class="tk-fn">Quote</span>(saved.<span class="tk-ty">Lines</span>)</span><span class="ln" data-md="105-105">	lines := <span class="tk-fn">keep</span>(saved.<span class="tk-ty">Lines</span>, quotes)  <span class="tk-com">// drop discontinued SKUs, take new prices</span></span><span class="ln" data-md="106-106">	<span class="tk-kw">return</span> store.<span class="tk-fn">Put</span>(<span class="tk-ty">Cart</span>{<span class="tk-ty">Lines</span>: lines})</span><span class="ln" data-md="107-107">}</span></code></pre></div>
 <div class="callout note" data-md="110-111"><h3>Price drift</h3><p>Restored carts always show today's price; the saved price is never honoured.</p></div>
 </div></details></section>
 <section id="p-verify" data-md="113-118"><details class="fold"><summary><h2 data-md="113-113">Verify</h2><p class="gist" data-md="114-114">Integration tests plus a manual cross-device check.</p></summary>
@@ -985,6 +1104,378 @@ svg [data-node] { cursor: pointer; }
     });
   }
 
+  // ---------- chart viewer + test flow ----------
+  // Enlarge moves a chart's svg into a full-page canvas (drag pans, wheel zooms) and back on close.
+  // A .testflow chart (render.py testflow) also gets coverage marks, a side panel per step, and
+  // a path toggle on each test that ends at the selected stop node. A .flownotes chart (a flow
+  // fence with ### node notes) gets the same side panel, with no tests; its notes show nowhere else.
+  let pv = null, view = null, pvMoved = false;
+  const KIND = { start: 'Entry', action: 'Action', decision: 'Decision', call: 'Service call', stop: 'Return', state: 'State', store: 'Store' };
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const tfs = new WeakMap();
+
+  function shapeBox(g) {
+    const s = $('.nd-shape', g);
+    if (s && s.tagName === 'rect') { const a = (k) => +s.getAttribute(k); return { x: a('x'), y: a('y'), w: a('width'), h: a('height') }; }
+    const p = s && (s.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+    if (p && p.length > 3) {
+      const xs = p.filter((_, i) => i % 2 === 0), ys = p.filter((_, i) => i % 2 === 1);
+      return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    }
+    try { const b = g.getBBox(); return b.width ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; } catch (e) { return null; }
+  }
+  function badge(g, text, unc) {
+    const b = shapeBox(g);
+    if (!b) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const w = text.length * 6.4 + 16;
+    const t = document.createElementNS(NS, 'g'); t.setAttribute('class', 'tf-badge' + (unc ? ' unc' : ''));
+    const r = document.createElementNS(NS, 'rect');
+    Object.entries({ x: b.x + b.w - w + 8, y: b.y - 11, width: w, height: 20, rx: 10 }).forEach(([k, v]) => r.setAttribute(k, v));
+    const tx = document.createElementNS(NS, 'text');
+    Object.entries({ x: b.x + b.w - w / 2 + 8, y: b.y + 3, 'text-anchor': 'middle' }).forEach(([k, v]) => tx.setAttribute(k, v));
+    tx.textContent = text;
+    t.append(r, tx); g.append(t);
+  }
+  for (const host of $$('.testflow')) {
+    let d;
+    try { d = JSON.parse($('.tf-data', host).textContent); } catch (e) { continue; }
+    const svg = $('svg', host);
+    if (!svg) continue;
+    const through = {}, ends = {}, covered = new Set();
+    for (const t of d.tests) {
+      (ends[t.end] = ends[t.end] || []).push(t);
+      t.path.forEach((id, i) => { through[id] = (through[id] || 0) + 1; if (i) covered.add(t.path[i - 1] + '>' + id); });
+    }
+    for (const g of $$('[data-node]', svg)) {
+      const id = g.dataset.node, n = d.nodes[id];
+      if (!n) continue;
+      if (!through[id]) { g.classList.add('tf-unc'); badge(g, 'Uncovered', true); } else if (n.shape === 'stop') badge(g, plural(ends[id].length, 'test'), false);
+    }
+    for (const p of $$('[data-edge]', svg)) if (d.edges.includes(p.dataset.edge) && !covered.has(p.dataset.edge)) p.classList.add('tf-unc');
+    tfs.set(host, { ...d, host, through, ends });
+  }
+  for (const host of $$('.flownotes')) {
+    let d;
+    try { d = JSON.parse($('.fn-data', host).textContent); } catch (e) { continue; }
+    for (const svg of $$('svg', host)) {
+      for (const id of d.notes) {
+        const g = $(`[data-node="${CSS.escape(id)}"]`, svg), b = g && shapeBox(g);
+        if (!b) continue;
+        g.classList.add('fn-has');
+        let cx = b.x + b.w - 4, cy = b.y + 4;   // a box's top-right corner; a diamond or hexagon's upper-right edge
+        const p = ($('.nd-shape', g).getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+        if (p.length > 5) {
+          const xy = p.flatMap((v, i) => (i % 2 ? [] : [[v, p[i + 1]]]));
+          const top = xy.reduce((m, q) => (q[1] < m[1] ? q : m)), right = xy.reduce((m, q) => (q[0] > m[0] ? q : m));
+          cx = (top[0] + right[0]) / 2; cy = (top[1] + right[1]) / 2;
+        }
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        Object.entries({ cx, cy, r: 6, class: 'fn-dot' }).forEach(([k, v]) => c.setAttribute(k, v));
+        g.append(c);
+      }
+    }
+    tfs.set(host, { ...d, host, plain: true, tests: [], edges: [], through: {}, ends: {} });
+  }
+
+  function viewer() {
+    if (pv) return pv;
+    pv = mk('div', 'pv'); pv.id = 'pv'; pv.hidden = true;
+    pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-modal', 'true'); pv.setAttribute('aria-label', 'Chart viewer');
+    const X = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    pv.innerHTML = `<header class="pv-top"><div class="pv-title"><span class="pv-eyebrow"></span><h2 class="pv-name"></h2></div>
+      <span class="pv-stat"></span><span class="pv-grow"></span>
+      <div class="pv-zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button>
+      <output class="pv-pct" aria-live="polite"></output><button type="button" data-z="in" aria-label="Zoom in">+</button>
+      <button type="button" data-z="fit" class="pv-fit">Fit</button></div>
+      <button type="button" class="pv-x pv-close" aria-label="Close viewer (Esc)">${X}</button></header>
+      <div class="pv-body"><div class="pv-canvas"><div class="pv-world"></div>
+      <div class="pv-pill" hidden><span class="pv-dot" aria-hidden="true"></span><span class="k">Path</span><b class="pv-pname"></b>
+      <span class="pv-psteps"></span><button type="button" class="pv-x pv-pclear" aria-label="Clear highlighted path">${X}</button></div>
+      <p class="pv-hint"></p></div>
+      <div class="pv-grip" role="separator" aria-orientation="vertical" aria-label="Resize step details" tabindex="0" hidden></div>
+      <aside class="pv-panel" aria-label="Step details" hidden></aside></div>`;
+    document.body.append(pv);
+    const canvas = $('.pv-canvas', pv);
+    const grip = $('.pv-grip', pv), WKEY = 'plan-pilot:pv-panel-w';
+    const panelW = (w) => {   // keep 240px of chart beside the panel; remembered per browser
+      w = Math.round(Math.max(320, Math.min(Math.max(320, pv.clientWidth - 240), w)));
+      pv.style.setProperty('--pv-panel-w', w + 'px'); grip.setAttribute('aria-valuenow', String(w));
+      try { localStorage.setItem(WKEY, String(w)); } catch (e) { /* storage blocked */ }
+      return w;
+    };
+    try { const w = +localStorage.getItem(WKEY); if (w) pv.style.setProperty('--pv-panel-w', w + 'px'); } catch (e) { /* storage blocked */ }
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const right = pv.getBoundingClientRect().right;
+      grip.classList.add('dragging');
+      const move = (ev) => panelW(right - ev.clientX);
+      const up = () => { grip.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    grip.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      panelW($('.pv-panel', pv).offsetWidth + (e.key === 'ArrowLeft' ? 40 : -40));
+    });
+    $('.pv-close', pv).addEventListener('click', closeViewer);
+    $('.pv-pclear', pv).addEventListener('click', () => setPath(null));
+    $$('[data-z]', pv).forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.z === 'fit') return fit();
+      zoomAt(b.dataset.z === 'in' ? 1.2 : 1 / 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+    }));
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.pv-pill, button')) return;
+      pvMoved = false;
+      const d = { x: e.clientX, y: e.clientY, px: view.px, py: view.py };
+      canvas.classList.add('dragging');
+      const move = (ev) => {
+        const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+        if (!pvMoved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        pvMoved = true; view.px = d.px + dx; view.py = d.py + dy; paint();
+      };
+      const up = () => { canvas.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    canvas.addEventListener('click', (e) => {
+      if (pvMoved || !view || !view.tf || e.target.closest('.pv-pill')) return;
+      const g = e.target.closest('[data-node]');
+      select(g && view.tf.nodes[g.dataset.node] ? g.dataset.node : null);
+    });
+    canvas.addEventListener('keydown', (e) => {
+      const g = e.target.closest && e.target.closest('[data-node]');
+      if (g && view && view.tf && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.node); }
+    });
+    document.addEventListener('keydown', (e) => {   // capture: runs before the comment layer clears its popover
+      if (e.key === 'Escape' && view && !pop && !drawer) closeViewer();
+    }, true);
+    return pv;
+  }
+  const clampZ = (z) => Math.max(0.1, Math.min(3, z));
+  function paint() {
+    $('.pv-world', pv).style.transform = `translate(${view.px}px, ${view.py}px) scale(${view.z})`;
+    const c = $('.pv-canvas', pv);
+    c.style.backgroundSize = `${Math.max(6, 24 * view.z)}px ${Math.max(6, 24 * view.z)}px`;
+    c.style.backgroundPosition = `${view.px}px ${view.py}px`;
+    $('.pv-pct', pv).textContent = Math.round(view.z * 100) + '%';
+  }
+  function zoomAt(f, mx, my) {
+    const z = clampZ(view.z * f), r = z / view.z;
+    Object.assign(view, { z, px: mx - (mx - view.px) * r, py: my - (my - view.py) * r });
+    paint();
+  }
+  function fit() {
+    const c = $('.pv-canvas', pv), pill = view.tf && !view.tf.plain;
+    const z = clampZ(Math.min((c.clientWidth - 64) / view.w, (c.clientHeight - (pill ? 112 : 64)) / view.h));   // a test flow leaves room for the path pill
+    Object.assign(view, { z, px: (c.clientWidth - view.w * z) / 2, py: Math.max(pill ? 72 : 24, (c.clientHeight - view.h * z) / 2) });
+    paint();
+  }
+  function openViewer(fig, opener) {
+    const svg = $('svg', fig);
+    if (!svg) return;
+    if (view) closeViewer();
+    viewer();
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const w = (vb && vb.width) || svg.getBoundingClientRect().width, h = (vb && vb.height) || svg.getBoundingClientRect().height;
+    const home = document.createComment('pv'); svg.before(home);
+    const tf = tfs.get(fig.closest('.testflow, .flownotes')) || null;
+    view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [], testCode: null };
+    svg.setAttribute('style', `width:${w}px;height:${h}px;max-width:none;min-width:0;display:block`);
+    const world = $('.pv-world', pv);
+    world.style.width = w + 'px'; world.style.height = h + 'px';
+    world.append(svg);
+    const title = $('title', svg);
+    $('.pv-eyebrow', pv).textContent = tf ? (tf.plain ? 'Flow' : 'Test flow') : 'Chart';
+    $('.pv-name', pv).textContent = (title && title.textContent) || (tf ? tf.flow : 'Chart');
+    const stat = tf && (tf.plain ? plural(tf.notes.length, 'step note') : ($('.tf-stat', tf.host) || {}).textContent);
+    $('.pv-stat', pv).textContent = stat || '';
+    $('.pv-stat', pv).hidden = !stat;
+    $('.pv-hint', pv).textContent = !tf ? 'Drag to pan · scroll to zoom · click a node to comment'
+      : tf.plain ? 'Drag to pan · scroll to zoom · click a step for details · a dot marks a step with notes'
+        : 'Drag to pan · scroll to zoom · click a step for details · dashed amber = no test reaches it';
+    pv.classList.toggle('pv-tf', !!tf);
+    if (tf) $$('[data-node]', svg).forEach((g) => { if (tf.nodes[g.dataset.node]) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); } });
+    pv.hidden = false;
+    document.documentElement.classList.add('pv-open');
+    requestAnimationFrame(fit);
+    $('.pv-close', pv).focus();
+  }
+  function closeViewer() {
+    if (!view) return;
+    select(null); setPath(null);
+    const { svg, home, style, opener } = view;
+    $$('[data-node][tabindex]', svg).forEach((g) => { g.removeAttribute('tabindex'); g.removeAttribute('role'); });
+    if (style == null) svg.removeAttribute('style'); else svg.setAttribute('style', style);
+    home.replaceWith(svg);
+    view = null;
+    pv.hidden = true;
+    document.documentElement.classList.remove('pv-open');
+    if (opener) opener.focus();
+  }
+  const nodeEl = (id) => $(`[data-node="${CSS.escape(id)}"]`, view.svg);
+  function returnTestCode() {
+    if (view && view.testCode) { view.testCode.home.replaceWith(view.testCode.el); view.testCode = null; }
+  }
+  function putCellBack() {
+    returnTestCode();
+    if (view) { view.cell.forEach((c) => c.home.replaceWith(c.el)); view.cell = []; }
+  }
+  function borrow(el, cls) {   // move a step note into the panel; putCellBack returns it to the page
+    const home = document.createComment('cell'); el.before(home);
+    view.cell.push({ el, home });
+    const sec = mk('section', 'pv-sec pv-notes ' + cls); sec.append(el);
+    return sec;
+  }
+  function select(id) {
+    if (!view || !view.tf) return;
+    view.sel = id;
+    $$('.tf-sel', view.svg).forEach((x) => x.classList.remove('tf-sel'));
+    putCellBack();
+    const panel = $('.pv-panel', pv);
+    $('.pv-grip', pv).hidden = !id;
+    if (!id) { panel.hidden = true; panel.replaceChildren(); return; }
+    const g = nodeEl(id);
+    if (g) g.classList.add('tf-sel');
+    renderPanel(id);
+    panel.hidden = false; panel.scrollTop = 0;
+  }
+  function testCard(t) {
+    // The button toggles the path; the test's own code (a fence tagged with its id in a step
+    // note) opens below it, outside the button so it can be selected and commented on.
+    const card = mk('div', 'pv-test'); card.dataset.test = t.id;
+    card.code = $(`.code-block[data-test="${CSS.escape(t.id)}"]`, view.tf.host) || $(`.code-block[data-test="${CSS.escape(t.id)}"]`, pv);
+    const b = mk('button', 'pv-test-btn'); b.type = 'button';
+    const top = mk('span', 'pv-test-top');
+    top.append(mk('b', 'pv-test-id', t.id));
+    const [first, ...rest] = t.fields;
+    if (first) { const s = mk('span', 'pv-test-name'); s.innerHTML = first[1]; top.append(s); }   // render.py's inline markdown
+    b.append(top);
+    if (rest.length) {
+      const grid = mk('span', 'pv-test-grid');
+      for (const [k, v] of rest) { const s = mk('span'); s.innerHTML = v; grid.append(mk('span', 'k', k), s); }
+      b.append(grid);
+    }
+    b.append(mk('span', 'pv-cta'));
+    b.addEventListener('click', () => setPath(view.path === t.id ? null : t.id));
+    card.append(b);
+    if (card.code) { const wrap = mk('div', 'pv-test-code'); wrap.hidden = true; card.append(wrap); }
+    return card;
+  }
+  function paintCards() {
+    returnTestCode();
+    for (const card of $$('.pv-test', pv)) {
+      const on = view.path === card.dataset.test;
+      const t = view.tf.tests.find((x) => x.id === card.dataset.test);
+      card.classList.toggle('on', on); $('.pv-test-btn', card).setAttribute('aria-pressed', String(on));
+      $('.pv-cta', card).textContent = `${on ? 'Showing path' : card.code ? 'Show path and code' : 'Show path'} · ${plural(t.path.length, 'step')}`;
+      const wrap = $('.pv-test-code', card);
+      if (!wrap) continue;
+      wrap.hidden = !on;
+      if (on) {
+        const home = document.createComment('test-code'); card.code.before(home);
+        view.testCode = { el: card.code, home };
+        wrap.append(card.code);
+      }
+    }
+  }
+  function renderPanel(id) {
+    const tf = view.tf, n = tf.nodes[id], panel = $('.pv-panel', pv);
+    panel.replaceChildren();
+    const head = mk('div', 'pv-head');
+    const row = mk('div', 'pv-row');
+    const x = mk('button', 'pv-x'); x.type = 'button'; x.setAttribute('aria-label', 'Close step details');
+    x.innerHTML = $('.pv-close', pv).innerHTML;
+    x.addEventListener('click', () => select(null));
+    row.append(mk('span', 'pv-kind', KIND[n.shape] || n.shape), mk('span', 'pv-muted', `Step ${tf.order.indexOf(id) + 1} of ${tf.order.length}`), mk('span', 'pv-grow'), x);
+    head.append(row, mk('h2', 'pv-h', n.name));
+    if (n.sub.length) head.append(mk('p', 'pv-sub', n.sub.join(' · ')));
+    const thru = tf.through[id] || 0;
+    if (tf.plain) {
+      if (!tf.notes.includes(id)) head.append(mk('p', 'pv-sub', 'No notes on this step.'));
+    } else if (!thru) {
+      const gap = mk('div', 'pv-gap');
+      gap.append(mk('b', null, 'Uncovered'), mk('span', null, 'No test in this flow reaches this step.'));
+      head.append(gap);
+    } else if (n.shape !== 'stop') head.append(mk('p', 'pv-sub', `${plural(thru, 'test')} pass through here. Click a stop node to pick one.`));
+    panel.append(head);
+    const cell = $(`.tf-cell[data-cell="${CSS.escape(id)}"]`, tf.host);
+    const before = cell && $(':scope > .tf-before', cell), after = cell && $(':scope > .tf-after', cell);
+    if (before && before.childElementCount) panel.append(borrow(before, 'pv-before'));
+    const ending = tf.ends[id] || [];
+    if (ending.length) {
+      const sec = mk('section', 'pv-sec');
+      sec.append(mk('h3', null, `Tests ending here · ${ending.length}`));
+      ending.forEach((t) => sec.append(testCard(t)));
+      panel.append(sec);
+      paintCards();
+    }
+    if (after && after.childElementCount) panel.append(borrow(after, 'pv-after'));
+    const foot = mk('div', 'pv-foot');
+    const cb = mk('button', 'pv-comment', 'Comment on this step'); cb.type = 'button';
+    cb.addEventListener('click', () => {
+      const g = nodeEl(id), r = cb.getBoundingClientRect();
+      if (g && g.dataset.md) openPop({ el: g, md: g.dataset.md, node: id }, '', Math.max(8, r.right - 360), Math.max(8, r.top - 190));
+    });
+    foot.append(cb);
+    panel.append(foot);
+  }
+  function setPath(id) {
+    if (!view || !view.tf) return;
+    view.path = id;
+    $$('.tf-on', view.svg).forEach((x) => x.classList.remove('tf-on'));
+    view.svg.classList.toggle('tf-pathing', !!id);
+    const pill = $('.pv-pill', pv);
+    pill.hidden = !id;
+    if (id) {
+      const t = view.tf.tests.find((x) => x.id === id);
+      t.path.forEach((n, i) => {
+        const g = nodeEl(n); if (g) g.classList.add('tf-on');
+        const e = i && $(`[data-edge="${CSS.escape(t.path[i - 1] + '>' + n)}"]`, view.svg); if (e) e.classList.add('tf-on');
+      });
+      const name = t.fields[0] ? t.fields[0][1].replace(/<[^>]+>/g, '') : '';
+      $('.pv-pname', pv).textContent = `${t.id}${name ? ' ' + name : ''}`;
+      $('.pv-psteps', pv).textContent = `${plural(t.path.length, 'step')} → ${view.tf.nodes[t.end].name}`;
+    }
+    paintCards();
+  }
+  for (const fig of $$('.fig')) {
+    if (!$('svg', fig)) continue;
+    const b = mk('button', 'btn fig-zoom', 'Enlarge'); b.type = 'button';
+    b.setAttribute('aria-label', 'Enlarge chart');
+    b.addEventListener('click', () => openViewer(fig, b));
+    const fn = fig.closest('.flownotes'), notes = fn && tfs.get(fn);
+    if (notes) b.textContent = `Enlarge · ${plural(notes.notes.length, 'step note')}`;
+    fig.prepend(b);
+  }
+
+  // ---------- table relations ----------
+  // render.py stamps data-key (a `#` column) and data-links (a `>` column, JSON) on table rows. Clicking one lights the
+  // rows it links to and the rows linking to it, within its tab; clicking it again or Esc clears. A drag that selects
+  // text is left to the comment layer.
+  const REL = 'tr[data-key], tr[data-links]';
+  const linksOf = (r) => { try { return JSON.parse(r.dataset.links || '[]'); } catch (e) { return []; } };
+  const relClear = (scope) => $$('.rel-sel, .rel-lit, .rel-dim', scope).forEach((r) => r.classList.remove('rel-sel', 'rel-lit', 'rel-dim'));
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest && e.target.closest(REL);
+    if (!row || e.target.closest('a, button') || !getSelection().isCollapsed) return;
+    const scope = row.closest('.panel') || document;
+    const was = row.classList.contains('rel-sel');
+    relClear(scope);
+    if (was) return;
+    const out = new Set(linksOf(row)), key = row.dataset.key;
+    row.classList.add('rel-sel');
+    for (const r of $$(REL, scope)) {
+      if (r !== row) r.classList.add(out.has(r.dataset.key) || (key && linksOf(r).includes(key)) ? 'rel-lit' : 'rel-dim');
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') relClear(document); });
+
   // ---------- comments ----------
   // Row: {md: "42-47", node?, quote, text, status: "open"|"resolved", createdAt, reply?, agent?}
   const comments = { ...(baked.comments || {}) };
@@ -1085,7 +1576,7 @@ svg [data-node] { cursor: pointer; }
   const closePop = () => { if (pop) pop.remove(); pop = null; };
   const anchorOf = (node) => {
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
-    if (!el || !page.contains(el) || el.closest('.q, .challenge, textarea, .c-pin, .tabs')) return null;
+    if (!el || !(page.contains(el) || (pv && pv.contains(el))) || el.closest('.q, .challenge, textarea, .c-pin, .tabs')) return null;
     const n = el.closest('[data-node]');
     if (n && n.dataset.md) return { el: n, md: n.dataset.md, node: n.dataset.node };
     const b = el.closest('[data-md]');
@@ -1120,6 +1611,8 @@ svg [data-node] { cursor: pointer; }
   }
   document.addEventListener('mouseup', (e) => {
     if ((pop && pop.contains(e.target)) || (addBtn && addBtn.contains(e.target)) || (drawer && drawer.contains(e.target))) return;
+    // In the viewer a drag pans, and on a test flow a node click selects; the panel's button comments instead.
+    if (pv && e.target.closest && e.target.closest('.pv-canvas') && (pvMoved || (view && view.tf))) return;
     setTimeout(() => {
       clearUI();
       const sel = getSelection();
