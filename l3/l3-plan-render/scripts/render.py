@@ -184,6 +184,7 @@ class Page:
         self.css = set()
         self.has = {"questions": None, "challenges": None}
         self.rows = None
+        self.test_ids = set()                          # set while a testflow renders its step notes
 
     def err(self, line, msg):
         self.errors.append(f"{self.path.name}:{line}: {msg}" if line else msg)
@@ -210,12 +211,103 @@ def fence_lines(tok):
     return body.split("\n") if body else []
 
 
-def code_lines(tok, marks=None):
+# ---------- syntax colour ----------
+# Line by line at build time, so every line keeps its own data-md span (comments and diff marks
+# hang off it); a library that re-renders the whole <code> would drop them. Only a block comment
+# or a backtick string carries over to the next line.
+
+HL_KW = {
+    "go": "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false iota",
+    "ts": "abstract as async await break case catch class const continue default delete do else enum export extends false finally for from function if implements import in instanceof interface let new null of private protected public readonly return static super switch this throw true try type typeof undefined var void while yield",
+    "py": "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield",
+    "sql": "select from where and or not insert into values update set delete create alter drop table index on join left right inner outer group by order having limit as null is in exists case when then else end primary key default",
+    "sh": "if then else elif fi for while do done case esac function in export local return",
+    "json": "true false null",
+    "yaml": "true false null",
+}
+HL_ALIAS = {"golang": "go", "js": "ts", "javascript": "ts", "typescript": "ts", "tsx": "ts", "jsx": "ts", "mjs": "ts",
+            "python": "py", "bash": "sh", "shell": "sh", "zsh": "sh", "console": "sh", "yml": "yaml", "postgres": "sql"}
+HL_TYPES = {"go": set("any bool byte error float32 float64 int int32 int64 rune string uint uint32 uint64".split()),
+            "ts": set("any boolean never number object string unknown void".split())}
+HL_LINE_COMMENT = {"go": "//", "ts": "//", "py": "#", "sql": "--", "sh": "#", "yaml": "#"}
+HL_TOKEN = re.compile(r"""(?P<str>"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(?P<num>\b\d[\w.]*)|(?P<id>[A-Za-z_$][\w$]*)""")
+
+
+def hl_lang(lang):
+    lang = lang[7:] if lang.startswith("pseudo-") else lang
+    lang = HL_ALIAS.get(lang.lower(), lang.lower())
+    return lang if lang in HL_KW else None
+
+
+def highlight(lang, line, state):
+    """One line as HTML with tk-* spans; `state` carries an open /* comment or backtick string."""
+    out, i, n = [], 0, len(line)
+    kws = set(HL_KW[lang].split())
+    if lang == "sql":
+        kws |= {k.upper() for k in kws}
+
+    def span(cls, text):
+        if text:
+            out.append(f'<span class="tk-{cls}">{esc(text)}</span>')
+    while i < n:
+        if state.get("open") == "*/":
+            j = line.find("*/", i)
+            span("com", line[i:n if j < 0 else j + 2])
+            state["open"] = "*/" if j < 0 else None
+            i = n if j < 0 else j + 2
+            continue
+        if state.get("open") == "`":
+            j = line.find("`", i)
+            span("str", line[i:n if j < 0 else j + 1])
+            state["open"] = "`" if j < 0 else None
+            i = n if j < 0 else j + 1
+            continue
+        rest = line[i:]
+        lc = HL_LINE_COMMENT.get(lang)
+        if lc and rest.startswith(lc):
+            span("com", rest)
+            break
+        if lang in ("go", "ts") and rest.startswith("/*"):
+            state["open"] = "*/"
+            span("com", "/*")
+            i += 2
+            continue
+        if lang in ("go", "ts", "sh") and rest.startswith("`"):
+            state["open"] = "`"
+            span("str", "`")
+            i += 1
+            continue
+        m = HL_TOKEN.match(line, i)
+        if not m:
+            out.append(esc(line[i]))
+            i += 1
+            continue
+        text, after = m.group(0), line[m.end():].lstrip()
+        if m.group("str"):
+            span("key" if lang in ("json", "yaml") and after.startswith(":") else "str", text)
+        elif m.group("num"):
+            span("num", text)
+        elif text in kws:
+            span("kw", text)
+        elif lang == "yaml" and after.startswith(":") and not line[:i].strip(" -"):
+            span("key", text)
+        elif after.startswith("("):
+            span("fn", text)
+        elif text in HL_TYPES.get(lang, ()) or (lang in ("go", "ts") and text[0].isupper()):
+            span("ty", text)
+        else:
+            out.append(esc(text))
+        i = m.end()
+    return "".join(out)
+
+
+def code_lines(tok, marks=None, lang=None):
     first = tok.map[0] + 2
-    out = []
+    out, state = [], {}
     for i, ln in enumerate(fence_lines(tok)):
         cls = "ln" + (f" {marks[i]}" if marks and i in marks else "")
-        out.append(f'<span class="{cls}" data-md="{first + i}-{first + i}">{esc(ln)}</span>')
+        body = highlight(lang, ln, state) if lang else esc(ln)
+        out.append(f'<span class="{cls}" data-md="{first + i}-{first + i}">{body}</span>')
     return "".join(out)
 
 
@@ -229,8 +321,11 @@ def parse_code_info(info):
 
 def code(page, tok, marks=None, role=None):
     lang, loc, flags = parse_code_info(tok.info)
+    test = next((w for w in loc.split() if w in page.test_ids), None)   # a testflow test's own code
+    if test:
+        loc = " ".join(w for w in loc.split() if w != test)
     pseudo = lang.startswith("pseudo-")
-    tags = []
+    tags = [f'<span class="tag tag-test">{esc(test)}</span>'] if test else []
     if pseudo:
         tags.append(f'<span class="tag tag-pseudo">pseudo · {esc(lang[7:])}</span>')
     if role:
@@ -240,8 +335,9 @@ def code(page, tok, marks=None, role=None):
         head = f'<div class="loc">{esc(loc)}{"".join(tags)}</div>'
     cls = "code-block" + (" pseudo" if pseudo else "") + (" bug" if "bug" in flags else "")
     lang_cls = f' class="language-{esc(lang[7:] if pseudo else lang)}"' if lang else ""
-    return (f'<div class="{cls}" data-md="{rng(tok)}">{head}'
-            f'<pre><code{lang_cls}>{code_lines(tok, marks)}</code></pre></div>')
+    attr = f' data-test="{esc(test)}"' if test else ""
+    return (f'<div class="{cls}"{attr} data-md="{rng(tok)}">{head}'
+            f'<pre><code{lang_cls}>{code_lines(tok, marks, hl_lang(lang))}</code></pre></div>')
 
 
 def code_pair(page, before, after):
@@ -514,6 +610,7 @@ def testflow(page, tok, args, cells=()):
     body = tag_figure(page, "flow", ftok, [fig])
 
     notes, done = [], set()
+    page.test_ids = {t["id"] for t in tests}
     for nid, h, blocks in cells:
         hl = h[0].map[0] + 1
         if nid not in nodes:
@@ -528,6 +625,7 @@ def testflow(page, tok, args, cells=()):
         notes.append(f'<div class="tf-cell" data-cell="{esc(nid)}" data-md="{hl}-{end}">'
                      f'<h4 data-md="{rng(h[0])}">{esc((nodes.get(nid) or {}).get("name", nid))} <code>{esc(nid)}</code></h4>'
                      f'<div class="tf-cell-body tf-before">\n{render_blocks(page, blocks[:cut])}\n</div>{after}</div>')
+    page.test_ids = set()
     notes_html = (f'<details class="tf-notes"><summary>Step notes ({len(notes)})</summary>\n' + "\n".join(notes) +
                   "\n</details>\n") if notes else ""
 
@@ -799,7 +897,7 @@ COMPONENTS = [
      "renders": "`<details>` fold whose gist hides when open", "notes": "Every H2 folds. A leading two-digit number renders as the fold number. Each panel with folds gets an Expand all button; `#p-03` opens that fold."},
     {"name": "Charts", "fence": "flow", "write": "```` ```flow ```` or ```` ```erd ```` fence holding the l1 JSON spec, optional `\"caption\"` key",
      "renders": "inline SVG figure(s) from l1-flow-svg / l1-erd-svg, CSS inlined once per page", "notes": "A before/after flow spec renders as two figures. Every node carries `data-node` + `data-md` (the line of its `\"id\"`), so it can be commented on. Enlarge opens it full page: drag to pan, scroll to zoom."},
-    {"name": "Test flow", "fence": "testflow", "write": "```` ```testflow send ```` naming a flow fence's `\"id\"`, then one `T20 cool [via a,b]` line per test: its id and the node it ends on. `### <node id>` sections after it, to the end of the fold, are that step's notes; a `---` line splits a note into before and after the step's tests",
+    {"name": "Test flow", "fence": "testflow", "write": "```` ```testflow send ```` naming a flow fence's `\"id\"`, then one `T20 cool [via a,b]` line per test: its id and the node it ends on. `### <node id>` sections after it, to the end of the fold, are that step's notes; a `---` line splits a note into before and after the step's tests; a code fence naming a test id (```` ```ts path T20 ````) is that test's code",
      "renders": "the flow again with test coverage: uncovered steps and edges dashed amber, a test count on each stop node, step notes in a fold. Enlarge opens it full page with a side panel per step",
      "notes": "Draws the flow's proposed view. A test's details are the GFM table row whose first cell is its id. Click a stop node, then a test ending there, to light its path. No path, or more than one without `via`, fails check."},
     {"name": "Charts (erd)", "fence": "erd", "write": "```` ```erd ```` fence", "renders": "ERD figure", "notes": "Tables tag `data-node=\"table\"`, columns `data-node=\"table.col\"`.", "hidden": True},
@@ -807,7 +905,7 @@ COMPONENTS = [
      "renders": "answer card: radio options + textarea", "notes": "Saves to `answers.q4` in the state file; shows the agent's `review` and `applied` notes. \"Copy answers as text\" covers all cards."},
     {"name": "Challenge cards", "fence": "challenge", "write": "```` ```challenge c1 ```` with `title:` (the claim), then the argument as markdown",
      "renders": "claim + argument + status select + reply", "notes": "Same storage and review flow as Q/A boxes (`challenges.c1`)."},
-    {"name": "Code + locator", "write": "```` ```go path/x.go:212 ````", "renders": "locator line + code block", "notes": "Real code, quoted from the file. Each line carries its own `data-md`."},
+    {"name": "Code + locator", "write": "```` ```go path/x.go:212 ````", "renders": "locator line + code block, coloured by its language", "notes": "Real code, quoted from the file. Each line carries its own `data-md`. Colour is applied per line at build time for go, ts/js, py, json, sql, sh and yaml."},
     {"name": "Before / after pair", "write": "```` ```go path:212 before [bug] ```` immediately followed by ```` ```go path:212 after ````",
      "renders": "two blocks, changed lines auto-marked", "notes": "difflib marks the lines: after = green; before = red with `bug`, otherwise violet. A lone `before` fence is today's code with no marks."},
     {"name": "Pseudo-code", "write": "```` ```pseudo-go ```` (any `pseudo-<lang>`)", "renders": "code block tagged pseudo", "notes": "Logic that doesn't fit in a chart's boxes."},

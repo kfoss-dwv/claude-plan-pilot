@@ -64,7 +64,7 @@ class Tree(HTMLParser):
             if a.get("data-md"):                      # an <hr> has no close tag to record it at
                 self.by_md.setdefault(a["data-md"], []).append("")
             return
-        rec = {"tag": tag, "md": a.get("data-md"), "buf": []}
+        rec = {"tag": tag, "md": a.get("data-md"), "buf": [], "token": (a.get("class") or "").startswith("tk-")}
         self.stack.append(rec)
 
     def handle_startendtag(self, tag, attrs):
@@ -83,7 +83,8 @@ class Tree(HTMLParser):
             rec = self.stack.pop()
             text = "".join(rec["buf"])
             if self.stack:
-                self.stack[-1]["buf"].append(f" {text} ")   # element boundaries separate words
+                # element boundaries separate words; a syntax-colour span sits inside one
+                self.stack[-1]["buf"].append(text if rec["token"] else f" {text} ")
             if rec["md"]:
                 self.by_md.setdefault(rec["md"], []).append(text)
             if rec["tag"] == tag:

@@ -3,7 +3,7 @@
 <title>Upgrade credit fix</title>
 <meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="0713ecfcba01">
+<meta name="plan-build" content="9cf8a80d5e0b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -148,9 +148,12 @@
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* code tokens (render.py highlight); kept off the semantic red/blue/violet/amber/green */
+  --tk-kw: #8250df; --tk-str: #0a3069; --tk-com: #6e7781; --tk-num: #0550ae; --tk-fn: #953800; --tk-ty: #116329; --tk-key: #116329;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
     --bg: #12161d; --surface: #1a1f28; --fg: #e3e7ee; --muted: #9aa4b5; --line: #2c3340; --code-bg: #20262f;
     --brand: #f08a4b; --brand-soft: #3a2518;
     --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40;
@@ -160,6 +163,7 @@
   }
 }
 :root[data-theme="dark"] {
+  --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
   --bg: #12161d; --surface: #1a1f28; --fg: #e3e7ee; --muted: #9aa4b5; --line: #2c3340; --code-bg: #20262f;
   --brand: #f08a4b; --brand-soft: #3a2518;
   --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40;
@@ -402,6 +406,7 @@ html.pv-open { overflow: hidden; }
   --bg: var(--pv-bg); --surface: var(--pv-card); --fg: var(--pv-fg); --muted: var(--pv-muted); --line: var(--pv-line2); --code-bg: #0B0B0D;
   --brand: var(--pv-path); --brand-soft: var(--pv-card-on); --warn: var(--pv-unc); --warn-soft: rgba(245,165,36,.08);
   --bug: #F2726B; --bug-soft: #3A1F1C; --new: #82AEF5; --new-soft: #1A2A40; --focus: #B795F0; --focus-soft: #2A2140; --ok: #6CC495; --ok-soft: #17301F;
+  --tk-kw: #d2a8ff; --tk-str: #a5d6ff; --tk-com: #8b949e; --tk-num: #79c0ff; --tk-fn: #ffa657; --tk-ty: #7ee787; --tk-key: #7ee787;
   background: var(--pv-bg); color: var(--pv-fg); }
 #pv[hidden] { display: none; }
 #pv .flow { --flow-surface: var(--pv-card); --flow-band: #17171B; --flow-line: var(--pv-line2); --flow-fg: var(--pv-fg); --flow-muted: #8A8A94;
@@ -432,8 +437,12 @@ html.pv-open { overflow: hidden; }
 .pv-pill .k, .pv-psteps { color: var(--pv-muted); }
 .pv-pname { overflow: hidden; text-overflow: ellipsis; }
 .pv-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--pv-path); flex: 0 0 auto; }
-.pv-panel { flex: 0 0 400px; max-width: 100%; box-sizing: border-box; overflow-y: auto; background: var(--pv-panel); border-left: 1px solid var(--pv-line); display: flex; flex-direction: column; }
+.pv-panel { flex: 0 0 var(--pv-panel-w, 400px); max-width: 100%; box-sizing: border-box; overflow-y: auto; background: var(--pv-panel); border-left: 1px solid var(--pv-line); display: flex; flex-direction: column; }
 .pv-panel[hidden] { display: none; }
+.pv-grip { flex: 0 0 8px; margin: 0 -4px; position: relative; z-index: 1; cursor: col-resize; touch-action: none; }
+.pv-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+.pv-grip:hover::after, .pv-grip.dragging::after, .pv-grip:focus-visible::after { background: var(--pv-path); }
+.pv-grip[hidden] { display: none; }
 .pv-head, .pv-sec { padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--pv-line); }
 .pv-row { display: flex; align-items: center; gap: 8px; }
 .pv-kind { font-size: 12px; font-weight: 700; color: #121214; background: var(--pv-fg); border-radius: 999px; padding: 4px 10px; }
@@ -443,7 +452,11 @@ html.pv-open { overflow: hidden; }
 .pv-gap { display: flex; flex-direction: column; gap: 3px; background: rgba(245,165,36,.08); border: 1px dashed var(--pv-unc); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #D4D4DA; }
 .pv-gap b { color: var(--pv-unc); }
 .pv-sec h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--pv-fg); text-transform: none; letter-spacing: 0; }
-.pv-test { text-align: left; width: 100%; box-sizing: border-box; background: var(--pv-card); border: 1.5px solid var(--pv-line2); border-radius: 14px; padding: 12px 14px; color: var(--pv-fg); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.pv-test { background: var(--pv-card); border: 1.5px solid var(--pv-line2); border-radius: 14px; overflow: hidden; }
+.pv-test-btn { text-align: left; width: 100%; box-sizing: border-box; background: none; border: none; padding: 12px 14px; color: var(--pv-fg); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.pv-test-code { padding: 0 10px 10px; }
+.pv-test-code pre { font-size: 12px; }
+.pv-notes .code-block[data-test] { display: none; }
 .pv-test.on { background: var(--pv-card-on); border-color: var(--pv-path); }
 .pv-test-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .pv-test-id { font: 600 13px var(--font-mono); }
@@ -464,8 +477,12 @@ html.pv-open { overflow: hidden; }
 #pv svg .tf-sel .tf-badge text, #pv svg .tf-on .tf-badge text { fill: #121214; }
 @media (max-width: 720px) {
   .pv-body { flex-direction: column; }
+  .pv-grip { display: none; }
   .pv-panel { flex: 0 0 auto; max-height: 55vh; border-left: none; border-top: 1px solid var(--pv-line); }
 }
+.tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
+.tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-ty { color: var(--tk-ty); } .tk-key { color: var(--tk-key); }
+.tag-test { background: var(--brand-soft); color: var(--brand); }
 </style>
 </head><body>
 <!-- generated from plan.md by l3-plan-render; edit the .md, not this file -->
@@ -482,7 +499,7 @@ html.pv-open { overflow: hidden; }
 <section id="p-context" data-md="13-49"><details class="fold"><summary><h2 data-md="13-13">Context</h2><p class="gist" data-md="14-14"><code>Upgrade</code> prorates the old plan's credit by days left, which is wrong for a promo plan billed up front.</p></summary>
 <div class="fold-body">
 <div class="callout bug" data-md="16-17"><h3>Member reports</h3><p>14 upgrades last week showed $0.00 credit; expected $24.50 each.</p></div>
-<div class="code-block bug" data-md="19-24"><div class="loc">services/billing/upgrade.go:212</div><pre><code class="language-go"><span class="ln" data-md="20-20">func (s *Service) Upgrade(ctx context.Context, sub Subscription, to Plan) error {</span><span class="ln" data-md="21-21">	credit := prorate(sub.Plan.Price, sub.DaysLeft(), sub.Plan.TermDays)</span><span class="ln" data-md="22-22">	return s.vendor.ChangePlan(ctx, sub.ID, to.Code, credit)</span><span class="ln" data-md="23-23">}</span></code></pre></div>
+<div class="code-block bug" data-md="19-24"><div class="loc">services/billing/upgrade.go:212</div><pre><code class="language-go"><span class="ln" data-md="20-20"><span class="tk-kw">func</span> (s *<span class="tk-ty">Service</span>) <span class="tk-fn">Upgrade</span>(ctx context.<span class="tk-ty">Context</span>, sub <span class="tk-ty">Subscription</span>, to <span class="tk-ty">Plan</span>) <span class="tk-ty">error</span> {</span><span class="ln" data-md="21-21">	credit := <span class="tk-fn">prorate</span>(sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Price</span>, sub.<span class="tk-fn">DaysLeft</span>(), sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">TermDays</span>)</span><span class="ln" data-md="22-22">	<span class="tk-kw">return</span> s.vendor.<span class="tk-fn">ChangePlan</span>(ctx, sub.<span class="tk-ty">ID</span>, to.<span class="tk-ty">Code</span>, credit)</span><span class="ln" data-md="23-23">}</span></code></pre></div>
 <div class="fig fig-flow" data-md="26-49">
 <figure class="flow-figure">
 <figcaption class="flow-cap">Today</figcaption>
@@ -582,7 +599,7 @@ html.pv-open { overflow: hidden; }
 <section id="p-01" data-md="51-85"><details class="fold"><summary><h2 data-md="51-51"><span class="n">01</span>Pass the full promo credit</h2><p class="gist" data-md="52-52">Skip <code>prorate</code> for promo plans so the vendor sees the whole credit.</p></summary>
 <div class="fold-body">
 <div class="files" data-md="54-59"><div class="file" data-md="55-56"><div class="path">services/billing/upgrade.go</div><ul><li data-md="56-56">Branch on <code>sub.Plan.Promo</code> before <code>prorate</code>.</li></ul></div><div class="file" data-md="57-58"><div class="path">services/billing/upgrade_test.go</div><ul><li data-md="58-58">Add a promo case: $24.50 credit survives.</li></ul></div></div>
-<div class="pair" data-md="61-75"><div class="code-block bug" data-md="61-66"><div class="loc">services/billing/upgrade.go:212<span class="tag tag-before">today</span></div><pre><code class="language-go"><span class="ln" data-md="62-62">func (s *Service) Upgrade(ctx context.Context, sub Subscription, to Plan) error {</span><span class="ln ln-bug" data-md="63-63">	credit := prorate(sub.Plan.Price, sub.DaysLeft(), sub.Plan.TermDays)</span><span class="ln" data-md="64-64">	return s.vendor.ChangePlan(ctx, sub.ID, to.Code, credit)</span><span class="ln" data-md="65-65">}</span></code></pre></div><div class="code-block" data-md="67-75"><div class="loc">services/billing/upgrade.go:212<span class="tag tag-after">proposed</span></div><pre><code class="language-go"><span class="ln" data-md="68-68">func (s *Service) Upgrade(ctx context.Context, sub Subscription, to Plan) error {</span><span class="ln ln-add" data-md="69-69">	credit := sub.Plan.Price</span><span class="ln ln-add" data-md="70-70">	if !sub.Plan.Promo {</span><span class="ln ln-add" data-md="71-71">		credit = prorate(sub.Plan.Price, sub.DaysLeft(), sub.Plan.TermDays)</span><span class="ln ln-add" data-md="72-72">	}</span><span class="ln" data-md="73-73">	return s.vendor.ChangePlan(ctx, sub.ID, to.Code, credit)</span><span class="ln" data-md="74-74">}</span></code></pre></div></div>
+<div class="pair" data-md="61-75"><div class="code-block bug" data-md="61-66"><div class="loc">services/billing/upgrade.go:212<span class="tag tag-before">today</span></div><pre><code class="language-go"><span class="ln" data-md="62-62"><span class="tk-kw">func</span> (s *<span class="tk-ty">Service</span>) <span class="tk-fn">Upgrade</span>(ctx context.<span class="tk-ty">Context</span>, sub <span class="tk-ty">Subscription</span>, to <span class="tk-ty">Plan</span>) <span class="tk-ty">error</span> {</span><span class="ln ln-bug" data-md="63-63">	credit := <span class="tk-fn">prorate</span>(sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Price</span>, sub.<span class="tk-fn">DaysLeft</span>(), sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">TermDays</span>)</span><span class="ln" data-md="64-64">	<span class="tk-kw">return</span> s.vendor.<span class="tk-fn">ChangePlan</span>(ctx, sub.<span class="tk-ty">ID</span>, to.<span class="tk-ty">Code</span>, credit)</span><span class="ln" data-md="65-65">}</span></code></pre></div><div class="code-block" data-md="67-75"><div class="loc">services/billing/upgrade.go:212<span class="tag tag-after">proposed</span></div><pre><code class="language-go"><span class="ln" data-md="68-68"><span class="tk-kw">func</span> (s *<span class="tk-ty">Service</span>) <span class="tk-fn">Upgrade</span>(ctx context.<span class="tk-ty">Context</span>, sub <span class="tk-ty">Subscription</span>, to <span class="tk-ty">Plan</span>) <span class="tk-ty">error</span> {</span><span class="ln ln-add" data-md="69-69">	credit := sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Price</span></span><span class="ln ln-add" data-md="70-70">	<span class="tk-kw">if</span> !sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Promo</span> {</span><span class="ln ln-add" data-md="71-71">		credit = <span class="tk-fn">prorate</span>(sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Price</span>, sub.<span class="tk-fn">DaysLeft</span>(), sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">TermDays</span>)</span><span class="ln ln-add" data-md="72-72">	}</span><span class="ln" data-md="73-73">	<span class="tk-kw">return</span> s.vendor.<span class="tk-fn">ChangePlan</span>(ctx, sub.<span class="tk-ty">ID</span>, to.<span class="tk-ty">Code</span>, credit)</span><span class="ln" data-md="74-74">}</span></code></pre></div></div>
 <div class="ledgers" data-md="77-85"><div class="ledger" data-md="77-81"><h3>Today: prorated</h3><table><tr data-md="78-78"><td>price<span class=f>promo, paid up front</span></td><td>$24.50</td></tr><tr data-md="79-79"><td>daysLeft<span class=f>30-day term, day 31</span></td><td>0</td></tr><tr class="total bug" data-md="80-80"><td>credit<span class=f>24.50 × 0 / 30</span></td><td>$0.00</td></tr></table></div>
 <div class="ledger" data-md="82-85"><h3>Proposed: full</h3><table><tr data-md="83-83"><td>price<span class=f>promo, paid up front</span></td><td>$24.50</td></tr><tr class="total ok" data-md="84-84"><td>credit<span class=f>price</span></td><td>$24.50</td></tr></table></div></div>
 </div></details></section>
@@ -962,9 +979,32 @@ html.pv-open { overflow: hidden; }
       <div class="pv-body"><div class="pv-canvas"><div class="pv-world"></div>
       <div class="pv-pill" hidden><span class="pv-dot" aria-hidden="true"></span><span class="k">Path</span><b class="pv-pname"></b>
       <span class="pv-psteps"></span><button type="button" class="pv-x pv-pclear" aria-label="Clear highlighted path">${X}</button></div>
-      <p class="pv-hint"></p></div><aside class="pv-panel" aria-label="Step details" hidden></aside></div>`;
+      <p class="pv-hint"></p></div>
+      <div class="pv-grip" role="separator" aria-orientation="vertical" aria-label="Resize step details" tabindex="0" hidden></div>
+      <aside class="pv-panel" aria-label="Step details" hidden></aside></div>`;
     document.body.append(pv);
     const canvas = $('.pv-canvas', pv);
+    const grip = $('.pv-grip', pv), WKEY = 'plan-pilot:pv-panel-w';
+    const panelW = (w) => {   // keep 240px of chart beside the panel; remembered per browser
+      w = Math.round(Math.max(320, Math.min(Math.max(320, pv.clientWidth - 240), w)));
+      pv.style.setProperty('--pv-panel-w', w + 'px'); grip.setAttribute('aria-valuenow', String(w));
+      try { localStorage.setItem(WKEY, String(w)); } catch (e) { /* storage blocked */ }
+      return w;
+    };
+    try { const w = +localStorage.getItem(WKEY); if (w) pv.style.setProperty('--pv-panel-w', w + 'px'); } catch (e) { /* storage blocked */ }
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const right = pv.getBoundingClientRect().right;
+      grip.classList.add('dragging');
+      const move = (ev) => panelW(right - ev.clientX);
+      const up = () => { grip.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    grip.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      panelW($('.pv-panel', pv).offsetWidth + (e.key === 'ArrowLeft' ? 40 : -40));
+    });
     $('.pv-close', pv).addEventListener('click', closeViewer);
     $('.pv-pclear', pv).addEventListener('click', () => setPath(null));
     $$('[data-z]', pv).forEach((b) => b.addEventListener('click', () => {
@@ -1031,7 +1071,7 @@ html.pv-open { overflow: hidden; }
     const w = (vb && vb.width) || svg.getBoundingClientRect().width, h = (vb && vb.height) || svg.getBoundingClientRect().height;
     const home = document.createComment('pv'); svg.before(home);
     const tf = tfs.get(fig.closest('.testflow')) || null;
-    view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [] };
+    view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [], testCode: null };
     svg.setAttribute('style', `width:${w}px;height:${h}px;max-width:none;min-width:0;display:block`);
     const world = $('.pv-world', pv);
     world.style.width = w + 'px'; world.style.height = h + 'px';
@@ -1064,7 +1104,11 @@ html.pv-open { overflow: hidden; }
     if (opener) opener.focus();
   }
   const nodeEl = (id) => $(`[data-node="${CSS.escape(id)}"]`, view.svg);
+  function returnTestCode() {
+    if (view && view.testCode) { view.testCode.home.replaceWith(view.testCode.el); view.testCode = null; }
+  }
   function putCellBack() {
+    returnTestCode();
     if (view) { view.cell.forEach((c) => c.home.replaceWith(c.el)); view.cell = []; }
   }
   function borrow(el, cls) {   // move a step note into the panel; putCellBack returns it to the page
@@ -1079,6 +1123,7 @@ html.pv-open { overflow: hidden; }
     $$('.tf-sel', view.svg).forEach((x) => x.classList.remove('tf-sel'));
     putCellBack();
     const panel = $('.pv-panel', pv);
+    $('.pv-grip', pv).hidden = !id;
     if (!id) { panel.hidden = true; panel.replaceChildren(); return; }
     const g = nodeEl(id);
     if (g) g.classList.add('tf-sel');
@@ -1086,7 +1131,11 @@ html.pv-open { overflow: hidden; }
     panel.hidden = false; panel.scrollTop = 0;
   }
   function testCard(t) {
-    const b = mk('button', 'pv-test'); b.type = 'button'; b.dataset.test = t.id;
+    // The button toggles the path; the test's own code (a fence tagged with its id in a step
+    // note) opens below it, outside the button so it can be selected and commented on.
+    const card = mk('div', 'pv-test'); card.dataset.test = t.id;
+    card.code = $(`.code-block[data-test="${CSS.escape(t.id)}"]`, view.tf.host) || $(`.code-block[data-test="${CSS.escape(t.id)}"]`, pv);
+    const b = mk('button', 'pv-test-btn'); b.type = 'button';
     const top = mk('span', 'pv-test-top');
     top.append(mk('b', 'pv-test-id', t.id));
     const [first, ...rest] = t.fields;
@@ -1099,14 +1148,25 @@ html.pv-open { overflow: hidden; }
     }
     b.append(mk('span', 'pv-cta'));
     b.addEventListener('click', () => setPath(view.path === t.id ? null : t.id));
-    return b;
+    card.append(b);
+    if (card.code) { const wrap = mk('div', 'pv-test-code'); wrap.hidden = true; card.append(wrap); }
+    return card;
   }
   function paintCards() {
-    for (const b of $$('.pv-test', pv)) {
-      const on = view.path === b.dataset.test;
-      const t = view.tf.tests.find((x) => x.id === b.dataset.test);
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      $('.pv-cta', b).textContent = `${on ? 'Showing path' : 'Show path'} · ${plural(t.path.length, 'step')}`;
+    returnTestCode();
+    for (const card of $$('.pv-test', pv)) {
+      const on = view.path === card.dataset.test;
+      const t = view.tf.tests.find((x) => x.id === card.dataset.test);
+      card.classList.toggle('on', on); $('.pv-test-btn', card).setAttribute('aria-pressed', String(on));
+      $('.pv-cta', card).textContent = `${on ? 'Showing path' : card.code ? 'Show path and code' : 'Show path'} · ${plural(t.path.length, 'step')}`;
+      const wrap = $('.pv-test-code', card);
+      if (!wrap) continue;
+      wrap.hidden = !on;
+      if (on) {
+        const home = document.createComment('test-code'); card.code.before(home);
+        view.testCode = { el: card.code, home };
+        wrap.append(card.code);
+      }
     }
   }
   function renderPanel(id) {

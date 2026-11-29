@@ -37,7 +37,9 @@ flow with every step no test reaches marked, and reads each test's details from 
 row, so don't repeat them. Tests that chain endpoints stay off it. `### <node id>` sections
 after the fence hold notes for that step. Above a `---` line (blank line before it) is context
 shown before the tests: the input the rows vary, the causes they cover. Below it is what the
-rows assert or leave out.
+rows assert or leave out. A test's planned code goes in its end node's note as a fence naming
+its id (```` ```ts test/x.test.ts T20 ````), written against the repo's real test helpers; it
+opens under that test's card.
 
 ## Challenging the design (`# Challenging the design`, only on request)
 `challenge c1` fences, most severe first: the claim as `title:`, the argument grounded in

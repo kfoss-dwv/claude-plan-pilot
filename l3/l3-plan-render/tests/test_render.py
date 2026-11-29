@@ -71,7 +71,17 @@ class T2Mapping(unittest.TestCase):
         out = out.split('<div class="page">', 1)[1].split('id="plan-js"')[0]   # skip the CSS
         self.assertEqual(out.count("ln-bug"), 1)
         self.assertEqual(out.count("ln-add"), 1)
-        self.assertIn('class="ln ln-bug" data-md="8-8">y := 2', out)
+        self.assertIn('class="ln ln-bug" data-md="8-8">y := <span class="tk-num">2</span>', out)
+
+    def test_code_is_coloured_per_line(self):
+        st = {}
+        self.assertEqual(render.highlight("go", "func F(s string) { // why", st),
+                         '<span class="tk-kw">func</span> <span class="tk-fn">F</span>(s <span class="tk-ty">string</span>) { <span class="tk-com">// why</span>')
+        self.assertEqual(render.highlight("go", "a := `x", st), 'a := <span class="tk-str">`</span><span class="tk-str">x</span>')
+        self.assertEqual(render.highlight("go", "y` + 1", st), '<span class="tk-str">y`</span> + <span class="tk-num">1</span>')
+        self.assertEqual(render.highlight("json", '{"k": "<v>"}', {}), '{<span class="tk-key">&quot;k&quot;</span>: <span class="tk-str">&quot;&lt;v&gt;&quot;</span>}')
+        self.assertIsNone(render.hl_lang("text"))
+        self.assertEqual(render.hl_lang("pseudo-golang"), "go")
 
     def test_before_without_bug_is_focus(self):
         page, out = build(HEAD + "# Plan\n```go a.go before\na\n```\n```go a.go after\nb\n```\n")
@@ -213,6 +223,13 @@ class T4TestFlow(unittest.TestCase):
         self.assertIn("<strong>A</strong>", out)
         self.assertNotIn("<h3", out.split('class="testflow"')[1])  # the ### headings became cells
         self.assertRegex(out, r'tf-before">\n<p data-md="\d+-\d+">Above.</p>\n+</div>\n<hr data-md="\d+-\d+">\n<div class="tf-cell-body tf-after">\n<p data-md="\d+-\d+">Below.</p>')
+
+    def test_test_code_is_tagged(self):
+        page, out = build(HEAD + FORK + '```testflow f\nT1 bad\n```\n\n### bad\n```ts t/x.test.ts T1\nit("T1")\n```\n```ts t/y.ts T9\nx\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertIn('<div class="code-block" data-test="T1"', out)
+        self.assertIn('<div class="loc">t/x.test.ts<span class="tag tag-test">T1</span>', out)
+        self.assertIn('<div class="loc">t/y.ts T9</div>', out)      # T9 isn't on this flow: a plain locator
 
     def test_ambiguous_path_needs_via(self):
         e = build(HEAD + FORK + '```testflow f\nT2 end\n```\n')[0].errors

@@ -342,9 +342,32 @@
       <div class="pv-body"><div class="pv-canvas"><div class="pv-world"></div>
       <div class="pv-pill" hidden><span class="pv-dot" aria-hidden="true"></span><span class="k">Path</span><b class="pv-pname"></b>
       <span class="pv-psteps"></span><button type="button" class="pv-x pv-pclear" aria-label="Clear highlighted path">${X}</button></div>
-      <p class="pv-hint"></p></div><aside class="pv-panel" aria-label="Step details" hidden></aside></div>`;
+      <p class="pv-hint"></p></div>
+      <div class="pv-grip" role="separator" aria-orientation="vertical" aria-label="Resize step details" tabindex="0" hidden></div>
+      <aside class="pv-panel" aria-label="Step details" hidden></aside></div>`;
     document.body.append(pv);
     const canvas = $('.pv-canvas', pv);
+    const grip = $('.pv-grip', pv), WKEY = 'plan-pilot:pv-panel-w';
+    const panelW = (w) => {   // keep 240px of chart beside the panel; remembered per browser
+      w = Math.round(Math.max(320, Math.min(Math.max(320, pv.clientWidth - 240), w)));
+      pv.style.setProperty('--pv-panel-w', w + 'px'); grip.setAttribute('aria-valuenow', String(w));
+      try { localStorage.setItem(WKEY, String(w)); } catch (e) { /* storage blocked */ }
+      return w;
+    };
+    try { const w = +localStorage.getItem(WKEY); if (w) pv.style.setProperty('--pv-panel-w', w + 'px'); } catch (e) { /* storage blocked */ }
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const right = pv.getBoundingClientRect().right;
+      grip.classList.add('dragging');
+      const move = (ev) => panelW(right - ev.clientX);
+      const up = () => { grip.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    grip.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      panelW($('.pv-panel', pv).offsetWidth + (e.key === 'ArrowLeft' ? 40 : -40));
+    });
     $('.pv-close', pv).addEventListener('click', closeViewer);
     $('.pv-pclear', pv).addEventListener('click', () => setPath(null));
     $$('[data-z]', pv).forEach((b) => b.addEventListener('click', () => {
@@ -411,7 +434,7 @@
     const w = (vb && vb.width) || svg.getBoundingClientRect().width, h = (vb && vb.height) || svg.getBoundingClientRect().height;
     const home = document.createComment('pv'); svg.before(home);
     const tf = tfs.get(fig.closest('.testflow')) || null;
-    view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [] };
+    view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [], testCode: null };
     svg.setAttribute('style', `width:${w}px;height:${h}px;max-width:none;min-width:0;display:block`);
     const world = $('.pv-world', pv);
     world.style.width = w + 'px'; world.style.height = h + 'px';
@@ -444,7 +467,11 @@
     if (opener) opener.focus();
   }
   const nodeEl = (id) => $(`[data-node="${CSS.escape(id)}"]`, view.svg);
+  function returnTestCode() {
+    if (view && view.testCode) { view.testCode.home.replaceWith(view.testCode.el); view.testCode = null; }
+  }
   function putCellBack() {
+    returnTestCode();
     if (view) { view.cell.forEach((c) => c.home.replaceWith(c.el)); view.cell = []; }
   }
   function borrow(el, cls) {   // move a step note into the panel; putCellBack returns it to the page
@@ -459,6 +486,7 @@
     $$('.tf-sel', view.svg).forEach((x) => x.classList.remove('tf-sel'));
     putCellBack();
     const panel = $('.pv-panel', pv);
+    $('.pv-grip', pv).hidden = !id;
     if (!id) { panel.hidden = true; panel.replaceChildren(); return; }
     const g = nodeEl(id);
     if (g) g.classList.add('tf-sel');
@@ -466,7 +494,11 @@
     panel.hidden = false; panel.scrollTop = 0;
   }
   function testCard(t) {
-    const b = mk('button', 'pv-test'); b.type = 'button'; b.dataset.test = t.id;
+    // The button toggles the path; the test's own code (a fence tagged with its id in a step
+    // note) opens below it, outside the button so it can be selected and commented on.
+    const card = mk('div', 'pv-test'); card.dataset.test = t.id;
+    card.code = $(`.code-block[data-test="${CSS.escape(t.id)}"]`, view.tf.host) || $(`.code-block[data-test="${CSS.escape(t.id)}"]`, pv);
+    const b = mk('button', 'pv-test-btn'); b.type = 'button';
     const top = mk('span', 'pv-test-top');
     top.append(mk('b', 'pv-test-id', t.id));
     const [first, ...rest] = t.fields;
@@ -479,14 +511,25 @@
     }
     b.append(mk('span', 'pv-cta'));
     b.addEventListener('click', () => setPath(view.path === t.id ? null : t.id));
-    return b;
+    card.append(b);
+    if (card.code) { const wrap = mk('div', 'pv-test-code'); wrap.hidden = true; card.append(wrap); }
+    return card;
   }
   function paintCards() {
-    for (const b of $$('.pv-test', pv)) {
-      const on = view.path === b.dataset.test;
-      const t = view.tf.tests.find((x) => x.id === b.dataset.test);
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      $('.pv-cta', b).textContent = `${on ? 'Showing path' : 'Show path'} · ${plural(t.path.length, 'step')}`;
+    returnTestCode();
+    for (const card of $$('.pv-test', pv)) {
+      const on = view.path === card.dataset.test;
+      const t = view.tf.tests.find((x) => x.id === card.dataset.test);
+      card.classList.toggle('on', on); $('.pv-test-btn', card).setAttribute('aria-pressed', String(on));
+      $('.pv-cta', card).textContent = `${on ? 'Showing path' : card.code ? 'Show path and code' : 'Show path'} · ${plural(t.path.length, 'step')}`;
+      const wrap = $('.pv-test-code', card);
+      if (!wrap) continue;
+      wrap.hidden = !on;
+      if (on) {
+        const home = document.createComment('test-code'); card.code.before(home);
+        view.testCode = { el: card.code, home };
+        wrap.append(card.code);
+      }
     }
   }
   function renderPanel(id) {
