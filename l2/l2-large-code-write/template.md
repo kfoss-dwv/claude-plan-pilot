@@ -25,13 +25,16 @@ TODO(plan) one paragraph that reads the chart.
 }
 ```
 
-## 01 TODO(plan) first piece {#p-01}
-TODO(plan) one or two lines.
+## Files {#p-files}
+TODO(plan) one line: every path the work touches.
 
 ```files
 path/to/new_file
 - TODO(plan) one line per change
 ```
+
+## 01 TODO(plan) first piece the flow can't hold {#p-01}
+TODO(plan) one or two lines.
 
 ```pseudo-lang path/to/new_file
 TODO(plan) the lines that carry the decision

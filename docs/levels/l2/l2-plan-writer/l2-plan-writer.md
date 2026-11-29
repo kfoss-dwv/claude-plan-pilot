@@ -13,5 +13,6 @@ summary: The L2 router: shared writing rules, render-contract pin, and how to an
 Survey → write plan.md → `render.py check` → build → hand back to L0 to serve.
 
 ## References {#refs}
-- `references/sections.md`: what goes in each tab (ported from html-plan, HTML snippets dropped), plus related table rows (`#` / `>` headers) on any tab.
+- `references/sections.md`: what goes in each tab (ported from html-plan, HTML snippets dropped), flow node notes (`### <node id>` after a flow fence, opened from the Enlarge viewer), plus related table rows (`#` / `>` headers) on any tab.
+- `references/examples/flow-node-notes/`: a before/after pair for flow node notes (one box split into its real calls, each confusing node given a stand-alone note).
 - `references/comments.md`: the `plan.state.json` rows and how to answer them.

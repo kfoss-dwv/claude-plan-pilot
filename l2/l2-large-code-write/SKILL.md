@@ -17,12 +17,17 @@ section recipe. Start from `template.md` beside this file; front matter `type: l
 2. `## Flow {#p-flow .open}`: the centre of the tab. One paragraph that reads the chart,
    then a `flow` spec (containers for services / vendors / clients; new parts `"state": "new"`;
    load **l1-flow-svg** for the spec format). Text elsewhere only covers what didn't fit in
-   the boxes.
+   the boxes. A box that hides how it works gets a `### <node id>` note after the fence:
+   English, then the node's code, readable on its own (l2-plan-writer `references/sections.md`,
+   Flow node notes).
 3. `## Schema {#p-schema}` with an `erd` spec when the work adds or changes a table
    (load **l1-erd-svg**).
 4. `## 01 …` work folds in landing order: gist, `files`, then `pseudo-<lang>` fences: the
    real language cut down to the lines that carry the decision (no imports, logging or
    error plumbing unless that is the point). Real code only where it already exists.
+   Logic and responses the flow and its node notes hold are not repeated. Files go in one
+   `## Files {#p-files}` fold after the flows; a fold left with nothing else is dropped and
+   the rest renumbered (`references/sections.md`, Say it once).
 5. `## Verify {#p-verify}`: `- [ ]` checks.
 
 Tabs: `plan, questions, testing`. Testing is on by default: a `## Tests` fold with the

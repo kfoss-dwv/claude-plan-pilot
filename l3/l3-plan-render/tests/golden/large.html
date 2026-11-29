@@ -3,7 +3,7 @@
 <title>Saved carts API</title>
 <meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="79e71ce78d8e">
+<meta name="plan-build" content="33f4f4907c9b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -568,6 +568,9 @@ html.pv-open { overflow: hidden; }
 #pv svg .tf-on .nd-shape { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; filter: drop-shadow(0 0 8px rgba(255,56,92,.35)); }
 #pv svg .ed.tf-on { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; stroke-dasharray: none; }
 #pv svg .tf-sel .nd-shape { stroke: #FFFFFF !important; stroke-width: 3px !important; }
+.fn-dot { display: none; }
+#pv svg .fn-dot { display: inline; fill: var(--pv-path); stroke: var(--pv-canvas); stroke-width: 2px; }
+#pv.pv-tf svg [data-node] { cursor: pointer; }
 #pv svg .tf-sel .tf-badge rect, #pv svg .tf-on .tf-badge rect { fill: var(--pv-fg); stroke: var(--pv-fg); }
 #pv svg .tf-sel .tf-badge text, #pv svg .tf-on .tf-badge text { fill: #121214; }
 @media (max-width: 720px) {
@@ -1104,7 +1107,8 @@ html.pv-open { overflow: hidden; }
   // ---------- chart viewer + test flow ----------
   // Enlarge moves a chart's svg into a full-page canvas (drag pans, wheel zooms) and back on close.
   // A .testflow chart (render.py testflow) also gets coverage marks, a side panel per step, and
-  // a path toggle on each test that ends at the selected stop node.
+  // a path toggle on each test that ends at the selected stop node. A .flownotes chart (a flow
+  // fence with ### node notes) gets the same side panel, with no tests; its notes show nowhere else.
   let pv = null, view = null, pvMoved = false;
   const KIND = { start: 'Entry', action: 'Action', decision: 'Decision', call: 'Service call', stop: 'Return', state: 'State', store: 'Store' };
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1151,6 +1155,28 @@ html.pv-open { overflow: hidden; }
     }
     for (const p of $$('[data-edge]', svg)) if (d.edges.includes(p.dataset.edge) && !covered.has(p.dataset.edge)) p.classList.add('tf-unc');
     tfs.set(host, { ...d, host, through, ends });
+  }
+  for (const host of $$('.flownotes')) {
+    let d;
+    try { d = JSON.parse($('.fn-data', host).textContent); } catch (e) { continue; }
+    for (const svg of $$('svg', host)) {
+      for (const id of d.notes) {
+        const g = $(`[data-node="${CSS.escape(id)}"]`, svg), b = g && shapeBox(g);
+        if (!b) continue;
+        g.classList.add('fn-has');
+        let cx = b.x + b.w - 4, cy = b.y + 4;   // a box's top-right corner; a diamond or hexagon's upper-right edge
+        const p = ($('.nd-shape', g).getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+        if (p.length > 5) {
+          const xy = p.flatMap((v, i) => (i % 2 ? [] : [[v, p[i + 1]]]));
+          const top = xy.reduce((m, q) => (q[1] < m[1] ? q : m)), right = xy.reduce((m, q) => (q[0] > m[0] ? q : m));
+          cx = (top[0] + right[0]) / 2; cy = (top[1] + right[1]) / 2;
+        }
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        Object.entries({ cx, cy, r: 6, class: 'fn-dot' }).forEach(([k, v]) => c.setAttribute(k, v));
+        g.append(c);
+      }
+    }
+    tfs.set(host, { ...d, host, plain: true, tests: [], edges: [], through: {}, ends: {} });
   }
 
   function viewer() {
@@ -1245,9 +1271,9 @@ html.pv-open { overflow: hidden; }
     paint();
   }
   function fit() {
-    const c = $('.pv-canvas', pv);
-    const z = clampZ(Math.min((c.clientWidth - 64) / view.w, (c.clientHeight - (view.tf ? 112 : 64)) / view.h));   // a test flow leaves room for the path pill
-    Object.assign(view, { z, px: (c.clientWidth - view.w * z) / 2, py: Math.max(view.tf ? 72 : 24, (c.clientHeight - view.h * z) / 2) });
+    const c = $('.pv-canvas', pv), pill = view.tf && !view.tf.plain;
+    const z = clampZ(Math.min((c.clientWidth - 64) / view.w, (c.clientHeight - (pill ? 112 : 64)) / view.h));   // a test flow leaves room for the path pill
+    Object.assign(view, { z, px: (c.clientWidth - view.w * z) / 2, py: Math.max(pill ? 72 : 24, (c.clientHeight - view.h * z) / 2) });
     paint();
   }
   function openViewer(fig, opener) {
@@ -1258,20 +1284,21 @@ html.pv-open { overflow: hidden; }
     const vb = svg.viewBox && svg.viewBox.baseVal;
     const w = (vb && vb.width) || svg.getBoundingClientRect().width, h = (vb && vb.height) || svg.getBoundingClientRect().height;
     const home = document.createComment('pv'); svg.before(home);
-    const tf = tfs.get(fig.closest('.testflow')) || null;
+    const tf = tfs.get(fig.closest('.testflow, .flownotes')) || null;
     view = { svg, home, opener, style: svg.getAttribute('style'), w, h, tf, z: 1, px: 0, py: 0, sel: null, path: null, cell: [], testCode: null };
     svg.setAttribute('style', `width:${w}px;height:${h}px;max-width:none;min-width:0;display:block`);
     const world = $('.pv-world', pv);
     world.style.width = w + 'px'; world.style.height = h + 'px';
     world.append(svg);
     const title = $('title', svg);
-    $('.pv-eyebrow', pv).textContent = tf ? 'Test flow' : 'Chart';
+    $('.pv-eyebrow', pv).textContent = tf ? (tf.plain ? 'Flow' : 'Test flow') : 'Chart';
     $('.pv-name', pv).textContent = (title && title.textContent) || (tf ? tf.flow : 'Chart');
-    const stat = tf && $('.tf-stat', tf.host);
-    $('.pv-stat', pv).textContent = stat ? stat.textContent : '';
+    const stat = tf && (tf.plain ? plural(tf.notes.length, 'step note') : ($('.tf-stat', tf.host) || {}).textContent);
+    $('.pv-stat', pv).textContent = stat || '';
     $('.pv-stat', pv).hidden = !stat;
-    $('.pv-hint', pv).textContent = tf ? 'Drag to pan · scroll to zoom · click a step for details · dashed amber = no test reaches it'
-      : 'Drag to pan · scroll to zoom · click a node to comment';
+    $('.pv-hint', pv).textContent = !tf ? 'Drag to pan · scroll to zoom · click a node to comment'
+      : tf.plain ? 'Drag to pan · scroll to zoom · click a step for details · a dot marks a step with notes'
+        : 'Drag to pan · scroll to zoom · click a step for details · dashed amber = no test reaches it';
     pv.classList.toggle('pv-tf', !!tf);
     if (tf) $$('[data-node]', svg).forEach((g) => { if (tf.nodes[g.dataset.node]) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); } });
     pv.hidden = false;
@@ -1369,7 +1396,9 @@ html.pv-open { overflow: hidden; }
     head.append(row, mk('h2', 'pv-h', n.name));
     if (n.sub.length) head.append(mk('p', 'pv-sub', n.sub.join(' · ')));
     const thru = tf.through[id] || 0;
-    if (!thru) {
+    if (tf.plain) {
+      if (!tf.notes.includes(id)) head.append(mk('p', 'pv-sub', 'No notes on this step.'));
+    } else if (!thru) {
       const gap = mk('div', 'pv-gap');
       gap.append(mk('b', null, 'Uncovered'), mk('span', null, 'No test in this flow reaches this step.'));
       head.append(gap);
@@ -1420,6 +1449,8 @@ html.pv-open { overflow: hidden; }
     const b = mk('button', 'btn fig-zoom', 'Enlarge'); b.type = 'button';
     b.setAttribute('aria-label', 'Enlarge chart');
     b.addEventListener('click', () => openViewer(fig, b));
+    const fn = fig.closest('.flownotes'), notes = fn && tfs.get(fn);
+    if (notes) b.textContent = `Enlarge · ${plural(notes.notes.length, 'step note')}`;
     fig.prepend(b);
   }
 

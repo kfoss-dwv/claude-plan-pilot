@@ -235,6 +235,15 @@ class T4TestFlow(unittest.TestCase):
         e = build(HEAD + FORK + '```testflow f\nT2 end\n```\n')[0].errors
         self.assertTrue(any("2 paths reach end; add `via`" in x for x in e), e)
 
+    def test_direct_path_needs_no_via(self):
+        detour = ('# Plan\n```flow\n{"id": "d", "nodes": [{"id": "in", "shape": "start", "name": "In"}, {"id": "ok", "shape": "decision", "name": "Ok?"},'
+                  ' {"id": "y", "name": "Retry"}, {"id": "end", "shape": "stop", "name": "200"}],'
+                  ' "edges": [{"from": "in", "to": "ok"}, {"from": "ok", "to": "end"}, {"from": "ok", "to": "y"}, {"from": "y", "to": "end"}]}\n```\n'
+                  '# Testing\n| Test | Covers |\n|---|---|\n| T1 | direct |\n| T2 | retry |\n\n## Coverage\nGist.\n\n')
+        page, out = build(HEAD + detour + '```testflow d\nT1 end\nT2 end via y\n```\n')
+        self.assertEqual(page.errors, [])
+        self.assertEqual([t["path"] for t in self.tf(out)["tests"]], [["in", "ok", "end"], ["in", "ok", "y", "end"]])
+
     def test_unknown_node_flow_cell_and_line(self):
         self.assertTrue(any("nope is not a node" in x for x in build(HEAD + FORK + '```testflow f\nT1 nope\n```\n')[0].errors))
         self.assertTrue(any('no ```flow fence with "id": "g"' in x for x in build(HEAD + FORK + '```testflow g\nT1 bad\n```\n')[0].errors))
@@ -270,6 +279,27 @@ class T5TableRelations(unittest.TestCase):
         self.assertTrue(any("`zz` links to no row" in x for x in build(HEAD + REL.replace("`a-alarm`, `a-alarm`", "`zz`"))[0].errors))
         self.assertTrue(any("key `a-alarm` is also declared" in x for x in build(HEAD + REL.replace("| `B` | — |", "| `B` | `a-alarm` |"))[0].errors))
         self.assertTrue(any("two `#` columns" in x for x in build(HEAD + REL.replace("| Note |", "| Note # |"))[0].errors))
+
+
+class T5FlowNotes(unittest.TestCase):
+    PLAN = FORK.split("# Testing")[0]
+
+    def test_notes_hide_until_the_viewer(self):
+        page, out = build(HEAD + self.PLAN + '\n### a\nWhat **A** does.\n\n```pseudo-go\nx := a()\n```\n\n### end\nDone.\n')
+        self.assertEqual(page.errors, [])
+        host = out.split('<div class="flownotes" data-flow="f">')[1]
+        self.assertIn('<div class="fn-notes" hidden>', host)
+        self.assertIn('<div class="tf-cell" data-cell="a"', host)
+        self.assertIn("<strong>A</strong>", host)
+        self.assertNotIn("<h3", host)                              # the ### headings became notes
+        d = json.loads(re.search(r'class="fn-data">(.*?)</script>', out).group(1))
+        self.assertEqual(d["notes"], ["a", "end"])
+        self.assertEqual(d["nodes"]["ok"], {"name": "Ok?", "sub": [], "shape": "decision"})
+
+    def test_plain_flow_and_unknown_node(self):
+        self.assertNotIn('class="flownotes"', build(HEAD + self.PLAN)[1])
+        e = build(HEAD + self.PLAN + '\n### zz\nx\n')[0].errors
+        self.assertTrue(any("flow f: ### zz is not a node of flow f" in x for x in e), e)
 
 
 if __name__ == "__main__":

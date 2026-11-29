@@ -355,6 +355,9 @@ html.pv-open { overflow: hidden; }
 #pv svg .tf-on .nd-shape { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; filter: drop-shadow(0 0 8px rgba(255,56,92,.35)); }
 #pv svg .ed.tf-on { stroke: var(--pv-path) !important; stroke-width: 2.5px !important; stroke-dasharray: none; }
 #pv svg .tf-sel .nd-shape { stroke: #FFFFFF !important; stroke-width: 3px !important; }
+.fn-dot { display: none; }
+#pv svg .fn-dot { display: inline; fill: var(--pv-path); stroke: var(--pv-canvas); stroke-width: 2px; }
+#pv.pv-tf svg [data-node] { cursor: pointer; }
 #pv svg .tf-sel .tf-badge rect, #pv svg .tf-on .tf-badge rect { fill: var(--pv-fg); stroke: var(--pv-fg); }
 #pv svg .tf-sel .tf-badge text, #pv svg .tf-on .tf-badge text { fill: #121214; }
 @media (max-width: 720px) {
