@@ -77,6 +77,13 @@ th { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacin
 tr:last-child td { border-bottom: none; }
 td code { white-space: nowrap; overflow-wrap: normal; }
 td.id { font-family: var(--font-mono); font-size: 12.5px; color: var(--brand); font-weight: 500; white-space: nowrap; }
+/* table relations (render.py `#` / `>` headers): violet = the clicked row and the rows related to it */
+tr[data-key], tr[data-links] { cursor: pointer; }
+:is(tr[data-key], tr[data-links]):not(.rel-sel, .rel-lit):hover td { background: var(--bg); }
+tr.rel-sel td, tr.rel-lit td { background: var(--focus-soft); }
+tr.rel-sel td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
+tr.rel-lit td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--focus) 45%, transparent); }
+tr.rel-dim td { opacity: .45; }
 ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
 .muted { color: var(--muted); }
 .note { border-left: 3px solid var(--warn); background: var(--surface); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14px; }

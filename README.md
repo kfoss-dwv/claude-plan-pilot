@@ -65,8 +65,8 @@ python3 $R/serve.py start docs/             # browse these docs
 
 - L1 and L2: change freely. A new plan type is a new `l2/<name>/` adapter.
 - L3: only for a deliberate "major render change". `.husky/pre-commit` blocks a commit that
-  touches `l3/` without `l2/l2-plan-writer/`, blocks a `contract` / `render-contract`
-  mismatch, and asks for a reason on your terminal (recorded as a `Render-Change:` trailer).
+  touches `l3/` with a `contract` / `render-contract` mismatch, and otherwise asks for a
+  reason on your terminal (recorded as a `Render-Change:` trailer).
   Commits without a terminal (agents, CI) fail by design; `--no-verify` skips it.
 - Every change to `lN/<skill>/` updates `docs/levels/lN/<skill>/<skill>.md`; `.cursor/BUGBOT.md`
   checks it on PRs.

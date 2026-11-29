@@ -27,6 +27,6 @@ Write the left column in plan.md; the renderer produces the right. Full syntax: 
 | Ledger | ```` ```ledger Today: prorated ```` rows `name \| formula \| value`; `!` prefix = total/bug, `=` = total/ok | named-step math table | Consecutive ledger fences sit side by side. Money, rates, dates. |
 | Callouts | `> [!bug] Title`, `> [!ok]`, `> [!note]`, `> [!warn]` | coloured callout box | Prod errors, constraints. |
 | Check list | `- [ ] item` list items | checkbox list | Verify sections. |
-| Tables | GFM table | scrolling table | Test matrices, comparisons. |
+| Tables | GFM table; a header ending ` #` holds the row's key (first code span), one ending ` >` the keys it links to (every code span) | scrolling table; related rows are clickable | Test matrices, comparisons. Click a related row to light the rows it links to and the rows linking to it, within the tab. A link to no key fails check. |
 | html-block | ```` ```html-block ```` holding raw HTML | inserted inline in a wrapper that carries `data-md` | For one-off visuals. `<script>`, `on*` attributes and `javascript:` URLs are stripped. A plain ```` ```html ```` fence still shows HTML as code. Reused a lot? Promote it to a component (an L3 change). |
 | Comments + copy to Claude | nothing | select text or click a chart node → comment popover; open comments show as margin pins | Saves to `comments` in the state file. Copy one or "Copy all open" gives `plan.md:42-47 (node x)` + quote + comment. |

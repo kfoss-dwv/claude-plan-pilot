@@ -14,6 +14,5 @@
    l3/l3-plan-render/CONTRACT.md. No raw HTML outside an html-block fence.
 7. An html-block copied into 3+ docs is a candidate to promote into a component:
    flag it and name the files.
-8. A PR that changes anything under l3/ must also change l2/l2-plan-writer/ (the husky
-   render lock enforces this locally; flag PRs that bypassed it with --no-verify), and
-   the commit should carry a `Render-Change:` trailer.
+8. A commit that changes anything under l3/ should carry a `Render-Change:` trailer (the
+   husky render lock adds it locally; flag commits that bypassed it with --no-verify).

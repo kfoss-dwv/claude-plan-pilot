@@ -3,7 +3,7 @@
 <title>Upgrade credit fix</title>
 <meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="9cf8a80d5e0b">
+<meta name="plan-build" content="aa033a22d1a1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -202,6 +202,13 @@ th { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacin
 tr:last-child td { border-bottom: none; }
 td code { white-space: nowrap; overflow-wrap: normal; }
 td.id { font-family: var(--font-mono); font-size: 12.5px; color: var(--brand); font-weight: 500; white-space: nowrap; }
+/* table relations (render.py `#` / `>` headers): violet = the clicked row and the rows related to it */
+tr[data-key], tr[data-links] { cursor: pointer; }
+:is(tr[data-key], tr[data-links]):not(.rel-sel, .rel-lit):hover td { background: var(--bg); }
+tr.rel-sel td, tr.rel-lit td { background: var(--focus-soft); }
+tr.rel-sel td:first-child { box-shadow: inset 3px 0 0 var(--focus); }
+tr.rel-lit td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--focus) 45%, transparent); }
+tr.rel-dim td { opacity: .45; }
 ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
 .muted { color: var(--muted); }
 .note { border-left: 3px solid var(--warn); background: var(--surface); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14px; }
@@ -1234,6 +1241,28 @@ html.pv-open { overflow: hidden; }
     b.addEventListener('click', () => openViewer(fig, b));
     fig.prepend(b);
   }
+
+  // ---------- table relations ----------
+  // render.py stamps data-key (a `#` column) and data-links (a `>` column, JSON) on table rows. Clicking one lights the
+  // rows it links to and the rows linking to it, within its tab; clicking it again or Esc clears. A drag that selects
+  // text is left to the comment layer.
+  const REL = 'tr[data-key], tr[data-links]';
+  const linksOf = (r) => { try { return JSON.parse(r.dataset.links || '[]'); } catch (e) { return []; } };
+  const relClear = (scope) => $$('.rel-sel, .rel-lit, .rel-dim', scope).forEach((r) => r.classList.remove('rel-sel', 'rel-lit', 'rel-dim'));
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest && e.target.closest(REL);
+    if (!row || e.target.closest('a, button') || !getSelection().isCollapsed) return;
+    const scope = row.closest('.panel') || document;
+    const was = row.classList.contains('rel-sel');
+    relClear(scope);
+    if (was) return;
+    const out = new Set(linksOf(row)), key = row.dataset.key;
+    row.classList.add('rel-sel');
+    for (const r of $$(REL, scope)) {
+      if (r !== row) r.classList.add(out.has(r.dataset.key) || (key && linksOf(r).includes(key)) ? 'rel-lit' : 'rel-dim');
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') relClear(document); });
 
   // ---------- comments ----------
   // Row: {md: "42-47", node?, quote, text, status: "open"|"resolved", createdAt, reply?, agent?}

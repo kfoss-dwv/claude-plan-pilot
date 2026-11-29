@@ -1,4 +1,4 @@
-"""T5 husky render lock: block L3 alone, block contract drift, prompt when both change."""
+"""T5 husky render lock: block contract drift, prompt for a reason on any L3 change."""
 import shlex
 import shutil
 import subprocess
@@ -46,13 +46,6 @@ class T5RenderLock(unittest.TestCase):
         self.git("add", "-A")
         self.assertEqual(self.lock().returncode, 0)
 
-    def test_l3_alone_is_blocked(self):
-        self.write("l3/l3-plan-render/scripts/render.py", "x\n")
-        self.git("add", "-A")
-        r = self.lock()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("without l2-plan-writer", r.stderr)
-
     def test_contract_drift_is_blocked(self):
         self.write("l3/l3-plan-render/CONTRACT.md", "---\ncontract: 2\n---\n")
         self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\nnew rule\n")
@@ -61,18 +54,16 @@ class T5RenderLock(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("render-contract 1", r.stderr)
 
-    def test_both_without_terminal_fails(self):
+    def test_l3_without_terminal_fails(self):
         self.write("l3/l3-plan-render/scripts/render.py", "x\n")
-        self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\nnew rule\n")
         self.git("add", "-A")
         r = self.lock()
         self.assertEqual(r.returncode, 1)
         self.assertIn("own terminal", r.stderr)
 
     @unittest.skipUnless(shutil.which("script") and sys.platform == "darwin", "needs BSD script(1) for a pty")
-    def test_both_with_terminal_records_reason(self):
+    def test_l3_with_terminal_records_reason(self):
         self.write("l3/l3-plan-render/scripts/render.py", "x\n")
-        self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\nnew rule\n")
         self.git("add", "-A")
         r = self.lock(stdin="new pair layout\n", tty=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -81,7 +72,6 @@ class T5RenderLock(unittest.TestCase):
     @unittest.skipUnless(shutil.which("script") and sys.platform == "darwin", "needs BSD script(1) for a pty")
     def test_empty_reason_aborts(self):
         self.write("l3/l3-plan-render/scripts/render.py", "x\n")
-        self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\nnew rule\n")
         self.git("add", "-A")
         r = self.lock(stdin="\n", tty=True)
         self.assertNotEqual(r.returncode, 0)

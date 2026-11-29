@@ -598,6 +598,28 @@
     fig.prepend(b);
   }
 
+  // ---------- table relations ----------
+  // render.py stamps data-key (a `#` column) and data-links (a `>` column, JSON) on table rows. Clicking one lights the
+  // rows it links to and the rows linking to it, within its tab; clicking it again or Esc clears. A drag that selects
+  // text is left to the comment layer.
+  const REL = 'tr[data-key], tr[data-links]';
+  const linksOf = (r) => { try { return JSON.parse(r.dataset.links || '[]'); } catch (e) { return []; } };
+  const relClear = (scope) => $$('.rel-sel, .rel-lit, .rel-dim', scope).forEach((r) => r.classList.remove('rel-sel', 'rel-lit', 'rel-dim'));
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest && e.target.closest(REL);
+    if (!row || e.target.closest('a, button') || !getSelection().isCollapsed) return;
+    const scope = row.closest('.panel') || document;
+    const was = row.classList.contains('rel-sel');
+    relClear(scope);
+    if (was) return;
+    const out = new Set(linksOf(row)), key = row.dataset.key;
+    row.classList.add('rel-sel');
+    for (const r of $$(REL, scope)) {
+      if (r !== row) r.classList.add(out.has(r.dataset.key) || (key && linksOf(r).includes(key)) ? 'rel-lit' : 'rel-dim');
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') relClear(document); });
+
   // ---------- comments ----------
   // Row: {md: "42-47", node?, quote, text, status: "open"|"resolved", createdAt, reply?, agent?}
   const comments = { ...(baked.comments || {}) };

@@ -41,6 +41,12 @@ rows assert or leave out. A test's planned code goes in its end node's note as a
 its id (```` ```ts test/x.test.ts T20 ````), written against the repo's real test helpers; it
 opens under that test's card.
 
+## Related table rows (any tab)
+When rows in one table feed rows in another (alarms into a composite, steps into a stage),
+end the header of the column holding each row's id with ` #` (`Alarm #`) and the column
+listing the ids it uses with ` >` (`Alarms >`). Ids are code spans. Clicking a row then lights
+its related rows. Every linked id needs a `#` row, or check fails (CONTRACT.md: table relations).
+
 ## Challenging the design (`# Challenging the design`, only on request)
 `challenge c1` fences, most severe first: the claim as `title:`, the argument grounded in
 code or the plan, and the alternative it points to.

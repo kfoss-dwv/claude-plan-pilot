@@ -529,6 +529,49 @@ def flow_paths(graph, end, via, cap=64):
     return found
 
 
+REL_MARK = re.compile(r"\s+([#>])$")
+
+
+def table_relations(page):
+    """Table relations: a header ending ` #` holds each row's key (the cell's first code span), one ending ` >` the keys
+    the row links to (every code span). Strips the marks, stamps `data-key` / `data-links` (JSON) on body rows, and
+    fails check on a duplicate key, a link to no key, or two `#` columns in one table. Runs before anything renders."""
+    keys, links, marks, head, tr, col = {}, [], {}, False, None, 0
+    for t in page.tokens:
+        if t.type == "table_open":
+            marks = {}
+        elif t.type in ("thead_open", "thead_close"):
+            head = t.type == "thead_open"
+        elif t.type == "tr_open":
+            tr, col, out = t, 0, []
+        elif t.type == "inline" and tr is not None:
+            m = REL_MARK.search(t.content) if head else None
+            if m:
+                if m.group(1) == "#" and "#" in marks.values():
+                    page.err(tr.map[0] + 1, "table relations: two `#` columns in one table; a row has one key")
+                marks[col] = m.group(1)
+                t.content = t.content[:m.start()]
+                if t.children and t.children[-1].type == "text":
+                    t.children[-1].content = REL_MARK.sub("", t.children[-1].content)
+            elif not head and col in marks:
+                ids = [c.content for c in t.children or [] if c.type == "code_inline"]
+                if marks[col] == "#" and ids:
+                    if ids[0] in keys:
+                        page.err(tr.map[0] + 1, f"table relations: key `{ids[0]}` is also declared on line {keys[ids[0]]}")
+                    keys.setdefault(ids[0], tr.map[0] + 1)
+                    tr.attrSet("data-key", ids[0])
+                elif marks[col] == ">":
+                    out += [i for i in dict.fromkeys(ids) if i not in out]
+                    tr.attrSet("data-links", json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+                    links += [(tr.map[0] + 1, i) for i in ids]
+            col += 1
+        elif t.type == "tr_close":
+            tr = None
+    for line, key in links:
+        if key not in keys:
+            page.err(line, f"table relations: `{key}` links to no row; no `#` column declares it")
+
+
 def table_rows(page):
     """{first cell's text: (line, [(header, cell html), ...])} over every GFM table on the page."""
     if page.rows is None:
@@ -914,7 +957,8 @@ COMPONENTS = [
      "renders": "named-step math table", "notes": "Consecutive ledger fences sit side by side. Money, rates, dates."},
     {"name": "Callouts", "write": "`> [!bug] Title`, `> [!ok]`, `> [!note]`, `> [!warn]`", "renders": "coloured callout box", "notes": "Prod errors, constraints."},
     {"name": "Check list", "write": "`- [ ] item` list items", "renders": "checkbox list", "notes": "Verify sections."},
-    {"name": "Tables", "write": "GFM table", "renders": "scrolling table", "notes": "Test matrices, comparisons."},
+    {"name": "Tables", "write": "GFM table; a header ending ` #` holds the row's key (first code span), one ending ` >` the keys it links to (every code span)",
+     "renders": "scrolling table; related rows are clickable", "notes": "Test matrices, comparisons. Click a related row to light the rows it links to and the rows linking to it, within the tab. A link to no key fails check."},
     {"name": "html-block", "fence": "html-block", "write": "```` ```html-block ```` holding raw HTML",
      "renders": "inserted inline in a wrapper that carries `data-md`", "notes": "For one-off visuals. `<script>`, `on*` attributes and `javascript:` URLs are stripped. A plain ```` ```html ```` fence still shows HTML as code. Reused a lot? Promote it to a component (an L3 change)."},
     {"name": "Comments + copy to Claude", "write": "nothing", "renders": "select text or click a chart node → comment popover; open comments show as margin pins",
@@ -1122,6 +1166,7 @@ def build(page):
     for n, ln in enumerate(page.raw.split("\n"), 1):
         if re.search(r"(?<!`)" + re.escape(PLACEHOLDER) + r"(?!`)", ln):
             page.err(n, f"leftover {PLACEHOLDER}")
+    table_relations(page)
 
     panels = structure(page)
     ids = [panel_id(page, p, i) for i, p in enumerate(panels)]

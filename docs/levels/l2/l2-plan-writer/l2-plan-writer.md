@@ -13,5 +13,5 @@ summary: The L2 router: shared writing rules, render-contract pin, and how to an
 Survey → write plan.md → `render.py check` → build → hand back to L0 to serve.
 
 ## References {#refs}
-- `references/sections.md`: what goes in each tab (ported from html-plan, HTML snippets dropped).
+- `references/sections.md`: what goes in each tab (ported from html-plan, HTML snippets dropped), plus related table rows (`#` / `>` headers) on any tab.
 - `references/comments.md`: the `plan.state.json` rows and how to answer them.

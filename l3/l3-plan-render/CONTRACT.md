@@ -67,6 +67,7 @@ Consecutive `question`, `challenge` or `ledger` fences group into one card list 
 - `> [!bug] Title` (also `[!ok]`, `[!note]`, `[!warn]`): callout; the rest of the quote is its body.
 - `- [ ] item` lists: check list.
 - GFM tables, lists, `code`, **bold**, links: as markdown.
+- Table relations: a table header ending ` #` holds each row's key (the cell's first code span); one ending ` >` holds the keys the row links to (every code span). The marks are stripped. Clicking a related row lights the rows it links to and the rows linking to it, within the tab. A link to no key, a key declared twice, or two `#` columns in one table fails check.
 
 ## Example {#example}
 ````markdown

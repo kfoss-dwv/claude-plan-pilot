@@ -247,5 +247,30 @@ class T4TestFlow(unittest.TestCase):
         self.assertTrue(any("T9 has no table row" in w for w in page.warns))
 
 
+REL = ("## M\nGist.\n\n| Metric | Alarm # | Note |\n|---|---|---|\n| `A` | `a-alarm` | x |\n| `B` | — | y |\n\n"
+       "| Composite | Alarms > |\n|---|---|\n| `c` | `a-alarm`, `a-alarm` |\n")
+
+
+class T5TableRelations(unittest.TestCase):
+    def test_keys_links_and_stripped_marks(self):
+        page, out = build(HEAD + REL)
+        self.assertEqual(page.errors, [])
+        self.assertIn('<th>Alarm</th>', out)
+        self.assertIn('<th>Alarms</th>', out)
+        self.assertNotRegex(out, r"<th>[^<]*(#|&gt;)</th>")
+        self.assertRegex(out, r'<tr data-md="\d+-\d+" data-key="a-alarm">')
+        self.assertRegex(out, r'<tr data-md="\d+-\d+" data-links="\[&quot;a-alarm&quot;\]">')   # deduped
+        self.assertEqual(len(re.findall(r"<tr [^>]*data-key=", out)), 1)                        # `—` leaves B unkeyed
+
+    def test_plain_tables_unchanged(self):
+        _, out = build(HEAD + "## M\nGist.\n\n| Test | Expect |\n|---|---|\n| T1 | `x` |\n")
+        self.assertEqual(re.findall(r"<tr [^>]*data-(?:key|links)=", out), [])
+
+    def test_lint(self):
+        self.assertTrue(any("`zz` links to no row" in x for x in build(HEAD + REL.replace("`a-alarm`, `a-alarm`", "`zz`"))[0].errors))
+        self.assertTrue(any("key `a-alarm` is also declared" in x for x in build(HEAD + REL.replace("| `B` | — |", "| `B` | `a-alarm` |"))[0].errors))
+        self.assertTrue(any("two `#` columns" in x for x in build(HEAD + REL.replace("| Note |", "| Note # |"))[0].errors))
+
+
 if __name__ == "__main__":
     unittest.main()
