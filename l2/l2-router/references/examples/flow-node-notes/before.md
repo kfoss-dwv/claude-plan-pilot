@@ -1,7 +1,7 @@
 ---
 title: Flow node notes before
 contract: 1
-type: l2-large-code-write
+type: l2-adapter-large-code-write
 eyebrow: example · user-verification · send (E2)
 h1: One box hides two conditional writes; the reader digs through work folds to learn what it does
 summary: The `reserve` box names two store calls and two sub-lines. What they write, when each runs, and where the next diamonds get their inputs live in folds 03 and 06, which the chart never points to.

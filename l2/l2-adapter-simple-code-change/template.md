@@ -1,7 +1,7 @@
 ---
 title: TODO(plan) 2-4 words
 contract: 1
-type: l2-simple-code-change
+type: l2-adapter-simple-code-change
 eyebrow: TODO(plan) repo · TICKET · yyyy-mm-dd
 h1: TODO(plan) the problem as one sentence
 summary: TODO(plan) problem, fix, the one decision.

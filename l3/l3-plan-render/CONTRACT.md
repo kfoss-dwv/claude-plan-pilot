@@ -14,7 +14,7 @@ One `.md` file in, one self-contained `.html` out (`plan.md` → `index.html`, `
 - No raw HTML outside an `html-block` fence (markdown-it runs with HTML off, so it would show as text).
 - Write each thing once. The page is generated; never edit the `.html`.
 - `TODO(plan)` anywhere fails `render.py check`.
-- Bump `contract:` here (and `render-contract:` in l2-plan-writer) for any change that makes an old `.md` render differently.
+- Bump `contract:` here (and `render-contract:` in l2-router) for any change that makes an old `.md` render differently.
 
 ## Front matter {#front-matter}
 Plain `key: value` lines between `---` lines. A trailing ` # comment` is dropped.
@@ -23,7 +23,7 @@ Plain `key: value` lines between `---` lines. A trailing ` # comment` is dropped
 |---|---|---|
 | `title` | yes | 2–4 word name: browser tab and gallery |
 | `contract` | yes | this file's version, `1` |
-| `type` | no | adapter that wrote it, e.g. `l2-simple-code-change` |
+| `type` | no | adapter that wrote it, e.g. `l2-adapter-simple-code-change` |
 | `eyebrow` | no | `repo · ticket · yyyy-mm-dd` |
 | `h1` | no | the one-sentence problem; defaults to `title` |
 | `summary` | no | 2–3 sentences, inline markdown OK |
@@ -74,7 +74,7 @@ Consecutive `question`, `challenge` or `ledger` fences group into one card list 
 ---
 title: Upgrade credit fix
 contract: 1
-type: l2-simple-code-change
+type: l2-adapter-simple-code-change
 eyebrow: billing · TICKET-12 · 2026-11-23
 summary: Promo→parent upgrade strands $24.50 of credit.
 chips: billing-svc | 1 service | no migration
@@ -104,4 +104,4 @@ context: Carry keeps it in-product; refund costs a payout.
 ````
 
 ## State {#state}
-`X.state.json` beside the `.md` (`plan.md` → `plan.state.json`), written by `serve.py` and by agents: `answers.{qid}`, `challenges.{cid}`, `comments.{id}`. Row formats: l2-plan-writer `references/comments.md`.
+`X.state.json` beside the `.md` (`plan.md` → `plan.state.json`), written by `serve.py` and by agents: `answers.{qid}`, `challenges.{cid}`, `comments.{id}`. Row formats: l2-router `references/comments.md`.

@@ -11,9 +11,9 @@ Fix → simple, new code → large, anything else → the router alone.
 
 | request | adapter |
 |---|---|
-| fix or change to existing code | `l2-simple-code-change` |
-| new endpoint, service, job, table | `l2-large-code-write` |
-| anything else | `l2-plan-writer` alone |
+| fix or change to existing code | `l2-adapter-simple-code-change` |
+| new endpoint, service, job, table | `l2-adapter-large-code-write` |
+| anything else | `l2-router` alone |
 
 ## Destination {#dest}
 `${plans_root}/${path_template}/plan.md`, defaults `~/github/claude-plans/{project}/plan-pilot/{slug}`.

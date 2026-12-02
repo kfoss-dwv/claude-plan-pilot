@@ -14,7 +14,7 @@ page it becomes 60–120 KB.
 |---|---|---|---|
 | L0 | `l0-plan-pilot` | routing, destination, serving, editing rules | free |
 | L1 | `l1-flow-svg`, `l1-erd-svg` | diagram specs + SVG drawing | free (fork surface) |
-| L2 | `l2-plan-writer` (router), `l2-simple-code-change`, `l2-large-code-write` | what a plan says, per plan type | free (fork surface); router pins `render-contract` |
+| L2 | `l2-router` (router), `l2-adapter-simple-code-change`, `l2-adapter-large-code-write` | what a plan says, per plan type | free (fork surface); router pins `render-contract` |
 | L3 | `l3-plan-render` | `CONTRACT.md` syntax, `render.py`, `serve.py`, page CSS/JS | locked: husky |
 
 Flow and file tree: [`docs/OVERVIEW.md`](docs/OVERVIEW.md). What a `plan.md` can contain:

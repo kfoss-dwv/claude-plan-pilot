@@ -2,7 +2,7 @@
 """Husky pre-commit: the L3 render lock.
 
 - Nothing staged under l3/            -> pass.
-- CONTRACT.md `contract:` != l2-plan-writer `render-contract:` (staged versions) -> blocked.
+- CONTRACT.md `contract:` != l2-router `render-contract:` (staged versions) -> blocked.
 - Otherwise                            -> asks for a reason on /dev/tty; empty = abort. The reason
   goes to .git/RENDER_CHANGE and .husky/commit-msg appends it as a `Render-Change:` trailer.
 The prompt is the point: L3 should rarely change, so every change carries the user's own reason.
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 CONTRACT = "l3/l3-plan-render/CONTRACT.md"
-ROUTER = "l2/l2-plan-writer/SKILL.md"
+ROUTER = "l2/l2-router/SKILL.md"
 
 
 def git(*args):
@@ -44,7 +44,7 @@ def main():
         return
     c, r = staged_version(CONTRACT, "contract"), staged_version(ROUTER, "render-contract")
     if c != r:
-        fail(f"CONTRACT.md is contract {c} but l2-plan-writer says render-contract {r}. Make them match.")
+        fail(f"CONTRACT.md is contract {c} but l2-router says render-contract {r}. Make them match.")
     try:                                  # two handles: text-mode "r+" on a tty isn't seekable
         tin, tout = open("/dev/tty"), open("/dev/tty", "w")
     except OSError:
