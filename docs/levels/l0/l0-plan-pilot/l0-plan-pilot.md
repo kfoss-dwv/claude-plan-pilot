@@ -16,7 +16,7 @@ Fix → simple, new code → large, anything else → the router alone.
 | anything else | `l2-router` alone |
 
 ## Destination {#dest}
-`${plans_root}/${path_template}/plan.md`, defaults `~/github/claude-plans/{project}/plan-pilot/{slug}`.
+Asks for the feature and plan name first, then writes `${plans_root}/<feature>/<plan>/plan.md` (default root `~/github/claude-plans`). One folder per plan: `index.html` and `plan.state.json` sit beside it.
 
 Plans that change this plugin's own skills go to `docs/levels/lN/<skill>/<skill>-update-<slug>.md` instead.
 

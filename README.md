@@ -39,8 +39,9 @@ From GitHub (a versioned copy; bump `version` in `plugin.json` to ship updates):
 /plugin install claude-plan-pilot@claude-plan-pilot
 ```
 
-The install asks for `plans_root` (default `~/github/claude-plans`) and `path_template`
-(default `{project}/plan-pilot/{slug}`); change them later with `/plugin configure`.
+The install asks for `plans_root` (default `~/github/claude-plans`); change it later with
+`/plugin configure`. Each new plan asks for a feature name and lands in
+`<plans_root>/<feature>/<plan>/`.
 
 One-off session without installing: `claude --plugin-dir ~/github/claude-plan-pilot`.
 

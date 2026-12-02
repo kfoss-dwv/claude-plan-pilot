@@ -1,6 +1,6 @@
 {
   "name": "claude-plan-pilot",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Plan pages: L0 routing, L1 drawing, L2 plan writers, L3 md→HTML render. Claude writes plan.md; a script renders it 1:1 to an interactive page.",
   "author": {
     "name": "kfoss-dwv"
@@ -16,14 +16,8 @@
     "plans_root": {
       "type": "directory",
       "title": "Plans root",
-      "description": "Folder new plans are written under.",
+      "description": "Main folder for plans. Each plan lives at <plans root>/<feature>/<plan>/.",
       "default": "~/github/claude-plans"
-    },
-    "path_template": {
-      "type": "string",
-      "title": "Plan path template",
-      "description": "Where a plan lives under the plans root. {project} = the effort, {slug} = the plan's short name.",
-      "default": "{project}/plan-pilot/{slug}"
     }
   }
 }
