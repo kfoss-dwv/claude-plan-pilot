@@ -6,15 +6,15 @@ description: claude-plan-pilot L0 orchestrator. Plans a feature, fix, endpoint, 
 # l0-plan-pilot
 
 Routes the request to an L2 writer, then builds and serves the page. Levels:
-L1 draw (`l1-flow-svg`, `l1-erd-svg`) · L2 write (`l2-plan-writer` + adapters) ·
+L1 draw (`l1-flow-svg`, `l1-erd-svg`) · L2 write (`l2-router` + adapters) ·
 L3 render (`l3-plan-render`, locked).
 
 ## New plan
 
 1. **Route.** Pick the adapter and say it in one line, then build without waiting:
-   - a fix or change to existing code → **l2-simple-code-change**
-   - new code or a new system (endpoint, service, job, table) → **l2-large-code-write**
-   - anything else (migration runbook, investigation, comparison) → **l2-plan-writer** alone
+   - a fix or change to existing code → **l2-adapter-simple-code-change**
+   - new code or a new system (endpoint, service, job, table) → **l2-adapter-large-code-write**
+   - anything else (migration runbook, investigation, comparison) → **l2-router** alone
    e.g. *"simple-code-change → billing/plan-pilot/promo-credit. Say 'add testing' or
    'add challenges' for more tabs."*
 2. **Destination.** `${user_config.plans_root}/${user_config.path_template}/plan.md`, with
@@ -23,7 +23,7 @@ L3 render (`l3-plan-render`, locked).
    `~/github/claude-plans/{project}/plan-pilot/{slug}/plan.md`. Never overwrite an existing
    plan folder unless asked. Exception: a plan to change a skill in this plugin goes to
    `docs/levels/lN/<skill>/<skill>-update-<slug>.md` in the plugin repo.
-3. **Write.** Load the adapter (it loads l2-plan-writer) and follow it to a `plan.md` that
+3. **Write.** Load the adapter (it loads l2-router) and follow it to a `plan.md` that
    passes `render.py check`, then build it.
 4. **Serve and hand over.**
    ```bash
@@ -35,7 +35,7 @@ L3 render (`l3-plan-render`, locked).
 ## Existing plan
 
 "Review my answers / comments", "I answered on the page", or pasted copy text: load
-l2-plan-writer and follow `references/comments.md` there, rebuild, and reply in chat with
+l2-router and follow `references/comments.md` there, rebuild, and reply in chat with
 one line per change.
 
 ## Changing this plugin

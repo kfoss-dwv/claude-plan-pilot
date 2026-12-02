@@ -1,7 +1,7 @@
 ---
 title: Flow node notes after
 contract: 1
-type: l2-large-code-write
+type: l2-adapter-large-code-write
 eyebrow: example · user-verification · send (E2)
 h1: The box is split into its real calls, and each step a reader would stop at carries a stand-alone note
 summary: `reserve` becomes ReserveNew, Written?, Old row's scopes?, ReserveScoped, Written?, Key held?. Only the nodes a reader would stop at carry `### <node id>` notes: English, then the node's code starting from the one line that produced its input, with an example row. Of the stop nodes only the two 429s have notes, since every other box shows its whole response. Fold 06 is deleted (its exits are the stop nodes, its logic sits in the notes); fold 03 keeps only the attribute table and is left out here.

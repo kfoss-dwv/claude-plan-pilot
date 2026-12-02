@@ -10,7 +10,7 @@ chips: 7 skills | 4 levels | stdlib python
 ## Level and script flow {#levels .open}
 L0 picks an adapter, L2 writes `plan.md`, L3 renders and serves it, L1 draws the figures.
 
-`l0-plan-pilot` picks an adapter by plan type; the adapter adds its section recipe and `l2-plan-writer` the shared rules. Together they write `plan.md` and nothing else. `render.py` converts it 1:1, calling the l1 scripts for figure fences; `serve.py` claims a port and collects answers and comments into `plan.state.json`.
+`l0-plan-pilot` picks an adapter by plan type; the adapter adds its section recipe and `l2-router` the shared rules. Together they write `plan.md` and nothing else. `render.py` converts it 1:1, calling the l1 scripts for figure fences; `serve.py` claims a port and collects answers and comments into `plan.state.json`.
 
 ```flow
 {
@@ -27,7 +27,7 @@ L0 picks an adapter, L2 writes `plan.md`, L3 renders and serves it, L1 draws the
     { "id": "ask", "container": "l0", "shape": "start", "name": "plan this" },
     { "id": "route", "container": "l0", "shape": "decision", "name": "Plan type?" },
     { "id": "adapter", "container": "l2", "name": "adapter recipe", "sub": "simple / large" },
-    { "id": "router", "container": "l2", "name": "l2-plan-writer", "sub": "shared rules" },
+    { "id": "router", "container": "l2", "name": "l2-router", "sub": "shared rules" },
     { "id": "md", "container": "l2", "shape": "store", "name": "plan.md" },
     { "id": "render", "container": "l3", "name": "render.py", "sub": "check + build" },
     { "id": "srv", "container": "l3", "shape": "call", "name": "serve.py start" },
@@ -68,9 +68,9 @@ claude-plan-pilot/
 ├── docs/                           this folder (contract md)
 ├── l0/l0-plan-pilot/               SKILL.md, references/editing-rules.md
 ├── l1/l1-flow-svg/  l1/l1-erd-svg/ SKILL.md, scripts/, assets/, examples/
-├── l2/l2-plan-writer/              SKILL.md (render-contract: 1), references/{sections,comments}.md
-├── l2/l2-simple-code-change/       SKILL.md, template.md
-├── l2/l2-large-code-write/         SKILL.md, template.md
+├── l2/l2-router/          SKILL.md (render-contract: 1), references/{sections,comments}.md
+├── l2/l2-adapter-simple-code-change/       SKILL.md, template.md
+├── l2/l2-adapter-large-code-write/         SKILL.md, template.md
 └── l3/l3-plan-render/              SKILL.md, CONTRACT.md, scripts/{render,serve}.py + _vendor/,
                                     assets/plan.{css,js}, tests/ (fixtures, golden, T1-T4, I1-I4, fidelity.py)
 ```

@@ -1,9 +1,9 @@
 ---
-name: l2-plan-writer
-description: claude-plan-pilot L2 router. Shared rules for writing a plan-pilot plan.md (the only file Claude writes; l3-plan-render turns it into HTML). Loaded first by every L2 adapter (l2-simple-code-change, l2-large-code-write) and used alone for plans that fit neither. Also covers answering questions, challenges and page comments on an existing plan.
+name: l2-router
+description: claude-plan-pilot L2 router. Shared rules for writing a plan-pilot plan.md (the only file Claude writes; l3-plan-render turns it into HTML). Loaded first by every L2 adapter (l2-adapter-simple-code-change, l2-adapter-large-code-write) and used alone for plans that fit neither. Also covers answering questions, challenges and page comments on an existing plan.
 ---
 
-# l2-plan-writer
+# l2-router
 
 render-contract: 1
 

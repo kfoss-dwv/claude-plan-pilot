@@ -20,7 +20,7 @@ class T5RenderLock(unittest.TestCase):
         (self.d / "scripts").mkdir()
         shutil.copy(LOCK, self.d / "scripts")
         self.write("l3/l3-plan-render/CONTRACT.md", "---\ncontract: 1\n---\n")
-        self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\n")
+        self.write("l2/l2-router/SKILL.md", "render-contract: 1\n")
         self.write("l1/x.md", "a\n")
         self.git("add", "-A")
         self.git("commit", "-qm", "init")
@@ -48,7 +48,7 @@ class T5RenderLock(unittest.TestCase):
 
     def test_contract_drift_is_blocked(self):
         self.write("l3/l3-plan-render/CONTRACT.md", "---\ncontract: 2\n---\n")
-        self.write("l2/l2-plan-writer/SKILL.md", "render-contract: 1\nnew rule\n")
+        self.write("l2/l2-router/SKILL.md", "render-contract: 1\nnew rule\n")
         self.git("add", "-A")
         r = self.lock()
         self.assertEqual(r.returncode, 1)

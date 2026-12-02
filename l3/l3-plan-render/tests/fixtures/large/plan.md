@@ -1,7 +1,7 @@
 ---
 title: Saved carts API
 contract: 1
-type: l2-large-code-write
+type: l2-adapter-large-code-write
 eyebrow: shop-api · SHOP-88 · 2026-11-24
 h1: Add a saved-carts endpoint so shoppers can park a cart and restore it on any device
 summary: New `POST /carts/{id}/save` and `GET /saved-carts` on shop-api, backed by a new `saved_carts` table. Prices re-check on restore. Decide how long saved carts live.

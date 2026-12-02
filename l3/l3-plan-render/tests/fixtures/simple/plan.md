@@ -1,7 +1,7 @@
 ---
 title: Upgrade credit fix
 contract: 1
-type: l2-simple-code-change
+type: l2-adapter-simple-code-change
 eyebrow: billing-svc · BILL-1534 · 2026-11-23
 h1: A promo-to-full upgrade drops the unused promo credit
 summary: `Upgrade` prorates the promo credit to zero when the promo term is shorter than the billing period. Pass the full credit through instead. Decide whether leftover credit carries or refunds.

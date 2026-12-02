@@ -47,13 +47,13 @@ l3/l3-plan-render/assets/plan.css
 - `rel-sel`, `rel-lit`, `rel-dim`, pointer cursor; light and dark.
 l3/l3-plan-render/CONTRACT.md
 - The two suffixes in the markdown rules.
-l2/l2-plan-writer/references/sections.md
+l2/l2-router/references/sections.md
 - "Related table rows": when to relate tables; the syntax rule stays in CONTRACT.md.
 scripts/render_lock.py · tests/test_render_lock.py · README · OVERVIEW · BUGBOT · l0 editing-rules
-- The lock no longer requires an l2-plan-writer change; it still blocks contract drift and asks for a reason.
+- The lock no longer requires an l2-router change; it still blocks contract drift and asks for a reason.
 l3/l3-plan-render/tests/
 - test_render: attributes, stripped headers, the three lint errors, plain tables unchanged; goldens regenerated.
-docs/levels/l3/l3-plan-render/l3-plan-render.md · docs/levels/l0/l0-plan-pilot/l0-plan-pilot.md · docs/levels/l2/l2-plan-writer/l2-plan-writer.md · docs/COMPONENTS_AVAILABLE.md
+docs/levels/l3/l3-plan-render/l3-plan-render.md · docs/levels/l0/l0-plan-pilot/l0-plan-pilot.md · docs/levels/l2/l2-router/l2-router.md · docs/COMPONENTS_AVAILABLE.md
 - Same PR (Bugbot); `render.py components --write`.
 ```
 

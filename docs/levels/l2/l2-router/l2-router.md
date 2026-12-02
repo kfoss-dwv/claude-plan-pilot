@@ -1,8 +1,8 @@
 ---
-title: l2-plan-writer
+title: l2-router
 contract: 1
 doc: skill
-skill: l2/l2-plan-writer
+skill: l2/l2-router
 status: landed
 summary: The L2 router: shared writing rules, render-contract pin, and how to answer questions, challenges and comments.
 ---
