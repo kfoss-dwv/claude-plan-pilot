@@ -11,21 +11,24 @@ L3 render (`l3-plan-render`, locked).
 
 ## New plan
 
-1. **Route.** Pick the adapter and say it in one line, then build without waiting:
+1. **Feature and plan name.** Before creating any folder, ask the user in one question which
+   feature the plan belongs to and what to call the plan. For the feature, offer the existing
+   folders under `${user_config.plans_root}` (fall back to `~/github/claude-plans` if the
+   placeholder shows literally) plus a new kebab name you suggest; for the plan, suggest a
+   short kebab name. Skip whichever one the request already names.
+2. **Route.** Pick the adapter and say it in one line, then build without waiting:
    - a fix or change to existing code → **l2-adapter-simple-code-change**
    - new code or a new system (endpoint, service, job, table) → **l2-adapter-large-code-write**
    - anything else (migration runbook, investigation, comparison) → **l2-router** alone
-   e.g. *"simple-code-change → billing/plan-pilot/promo-credit. Say 'add testing' or
+   e.g. *"simple-code-change → billing/promo-credit. Say 'add testing' or
    'add challenges' for more tabs."*
-2. **Destination.** `${user_config.plans_root}/${user_config.path_template}/plan.md`, with
-   `{project}` = the feature or effort (reuse an existing project folder) and `{slug}` = a
-   short kebab name. If those placeholders show literally, use
-   `~/github/claude-plans/{project}/plan-pilot/{slug}/plan.md`. Never overwrite an existing
-   plan folder unless asked. Exception: a plan to change a skill in this plugin goes to
+3. **Destination.** `<plans_root>/<feature>/<plan>/plan.md`: one folder per plan, because
+   the page writes `index.html` and `plan.state.json` beside `plan.md`. Never overwrite an
+   existing plan folder unless asked. Exception: a plan to change a skill in this plugin goes to
    `docs/levels/lN/<skill>/<skill>-update-<slug>.md` in the plugin repo.
-3. **Write.** Load the adapter (it loads l2-router) and follow it to a `plan.md` that
+4. **Write.** Load the adapter (it loads l2-router) and follow it to a `plan.md` that
    passes `render.py check`, then build it.
-4. **Serve and hand over.**
+5. **Serve and hand over.**
    ```bash
    python3 ${CLAUDE_PLUGIN_ROOT}/l3/l3-plan-render/scripts/serve.py start DIR
    ```

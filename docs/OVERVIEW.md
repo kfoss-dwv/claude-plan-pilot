@@ -79,8 +79,8 @@ claude-plan-pilot/
 Runtime state lives outside the plugin, because an installed copy is replaced on update.
 
 ```text
-~/.claude/settings.json             pluginConfigs: plans_root, path_template
+~/.claude/settings.json             pluginConfigs: plans_root
 ~/.claude-plan-pilot/ports.json     live servers: port -> pid, plan
-${plans_root}/<project>/plan-pilot/<slug>/
+${plans_root}/<feature>/<plan>/
     plan.md  index.html  plan.state.json
 ```
