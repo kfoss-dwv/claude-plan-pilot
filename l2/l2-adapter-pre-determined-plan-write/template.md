@@ -1,12 +1,12 @@
 ---
 title: TODO(plan) 2-4 words
 contract: 1
-type: l2-adapter-large-code-write
+type: l2-adapter-pre-determined-plan-write
 eyebrow: TODO(plan) repo · TICKET · yyyy-mm-dd
 h1: TODO(plan) the goal as one sentence
 summary: TODO(plan) what gets built, where, and the one decision.
 chips: TODO(plan) service | new endpoint | tables?
-tabs: plan, questions, testing
+tabs: plan
 ---
 # Plan
 
@@ -44,30 +44,3 @@ TODO(plan) the lines that carry the decision
 TODO(plan) what proves it, in one line.
 
 - [ ] TODO(plan) check
-
-# Open questions
-
-```question q1
-title: TODO(plan) the question
-context: TODO(plan) why it matters, what each option costs
-- a* TODO(plan) Option — consequence
-- b TODO(plan) Option — consequence
-```
-
-# Testing
-
-## Tests {#t-cases}
-TODO(plan) one line naming the cases.
-
-| Test | Covers | Call | Expect |
-|---|---|---|---|
-| T1 | TODO(plan) | `TODO(plan)` | TODO(plan) |
-
-Not covered: TODO(plan) and what watches it instead.
-
-## Flow coverage {#t-flow}
-TODO(plan) one line: the tests laid on the Plan tab's flow.
-
-```testflow TODO-plan-flow
-T1 entry
-```

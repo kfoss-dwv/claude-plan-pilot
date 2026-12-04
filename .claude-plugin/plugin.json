@@ -1,6 +1,6 @@
 {
   "name": "claude-plan-pilot",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Plan pages: L0 routing, L1 drawing, L2 plan writers, L3 md→HTML render. Claude writes plan.md; a script renders it 1:1 to an interactive page.",
   "author": {
     "name": "kfoss-dwv"

@@ -1,6 +1,6 @@
 ---
 name: l2-adapter-simple-code-change
-description: claude-plan-pilot L2 adapter for a fix or logic change to existing code (one endpoint, handler or function, usually one service). Code-first plan.md with today's code and red/green before/after pairs. Picked by l0-plan-pilot; loads l2-router first.
+description: claude-plan-pilot L2 adapter for a fix or logic change to existing code (one endpoint, handler or function, usually one service). Code-first plan.md with today's code and red/green before/after pairs. Picked by l2-router (≤ ~30 changed lines, ≤ 3 files); loads l2-router first.
 ---
 
 # l2-adapter-simple-code-change
@@ -8,8 +8,9 @@ description: claude-plan-pilot L2 adapter for a fix or logic change to existing 
 Load **l2-router** first (workflow, rules, CONTRACT.md). This adapter only sets the
 section recipe. Start from `template.md` beside this file; front matter `type: l2-adapter-simple-code-change`.
 
-**Pick it for:** a bug fix or behaviour change in code that exists. Not for a new
-endpoint/service (l2-adapter-large-code-write).
+**Picked for:** a bug fix or behaviour change in code that exists, ≤ ~30 changed lines and
+≤ 3 files; l2-router sizes it after the survey and asks nothing. Anything larger goes to
+l2-adapter-unplanned-large-code-write or l2-adapter-pre-determined-plan-write.
 
 ## Section recipe (Plan tab)
 

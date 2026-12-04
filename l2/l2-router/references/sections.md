@@ -64,7 +64,19 @@ side panel, as on a test flow.
 Worked before/after: `examples/flow-node-notes/` beside this file (`before.md`, `after.md`,
 each renders on its own).
 
-## Open questions (`# Open questions`, required)
+## Decisions (`# Decisions`, unplanned adapter only)
+The first tab (`tabs: decisions, plan`), written one question per turn before any Plan section.
+
+- **One fold per question:** `## qN <the question> {#d-qN}`, a one-line gist, 0..n context
+  fences (`flow`, `before`/`after`, `erd`, `files`), then the `question qN` fence last.
+  Claude picks the fences by what the decision needs; prose stays to the gist.
+- **Answered → heading rewrite only:** `## qN <the question> {#d-qN}` becomes
+  `## Dn <the decision> {#d-qN}` (same number, same id). Fences and the answered card stay.
+- **A cost trade gets one challenge:** a `challenge cN` fence in the same fold, under the
+  question, only when the answer weighs explicit costs. Never more than one per question.
+- A section that breaks a `Dn` reopens it as a new `qN` fold here, never a quiet workaround.
+
+## Open questions (`# Open questions`, opt-in)
 3–10 `question` fences ordered by how much hangs on each: `title:` is the question itself,
 `context:` says why it matters and what each option costs, options carry a one-line
 consequence, one marked `*` when you recommend it. No options = free text. With nothing

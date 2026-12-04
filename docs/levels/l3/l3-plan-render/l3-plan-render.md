@@ -20,6 +20,7 @@ A registry, one renderer per construct; `check` lints, `components` prints the t
 
 - GET a page rebuilds it when the .md (or the renderer) is newer; the page polls `/__plan/state` and reloads on a new build stamp.
 - POST `/__plan/{answers|challenges|comments}/{id}` merges into `X.state.json` under a lock.
+- Answer and challenge cards carry a respond button (plan.js): red "Press Enter to respond" until Enter or a click writes `sent`, then green; any later edit clears `sent`. A waiting agent's watcher wakes on a new `sent`.
 
 ## Tests {#tests}
 `python3 -m unittest discover -s l3/l3-plan-render/tests -t l3/l3-plan-render/tests`: golden renders, mapping + fidelity, lint, ports, serve integration.
