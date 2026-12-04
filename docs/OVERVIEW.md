@@ -2,15 +2,15 @@
 title: plan-pilot overview
 contract: 1
 doc: overview
-summary: Four levels. L0 routes, L2 writes plan.md, L3 renders and serves it, L1 draws the figures. Claude only ever writes markdown.
-chips: 7 skills | 4 levels | stdlib python
+summary: Four levels. L0 routes and serves, L2 sizes the change and writes plan.md, L3 renders and serves it, L1 draws the figures. Claude only ever writes markdown.
+chips: 8 skills | 4 levels | stdlib python
 ---
 # Flow
 
 ## Level and script flow {#levels .open}
-L0 picks an adapter, L2 writes `plan.md`, L3 renders and serves it, L1 draws the figures.
+L0 names and serves the plan, L2 sizes it and writes `plan.md`, L3 renders and serves it, L1 draws the figures.
 
-`l0-plan-pilot` picks an adapter by plan type; the adapter adds its section recipe and `l2-router` the shared rules. Together they write `plan.md` and nothing else. `render.py` converts it 1:1, calling the l1 scripts for figure fences; `serve.py` claims a port and collects answers and comments into `plan.state.json`.
+`l0-plan-pilot` names the plan and starts `serve.py`; `l2-router` surveys the code, sizes the change and picks an adapter (simple-code-change for ≤ ~30 lines and ≤ 3 files; above that unplanned-large-code-write, which interviews first, or pre-determined-plan-write when the details are already agreed). The adapter adds its section recipe and `l2-router` the shared rules. Together they write `plan.md` and nothing else. `render.py` converts it 1:1, calling the l1 scripts for figure fences; `serve.py` claims a port and collects answers and comments into `plan.state.json`.
 
 ```flow
 {
@@ -25,8 +25,8 @@ L0 picks an adapter, L2 writes `plan.md`, L3 renders and serves it, L1 draws the
   ],
   "nodes": [
     { "id": "ask", "container": "l0", "shape": "start", "name": "plan this" },
-    { "id": "route", "container": "l0", "shape": "decision", "name": "Plan type?" },
-    { "id": "adapter", "container": "l2", "name": "adapter recipe", "sub": "simple / large" },
+    { "id": "route", "container": "l2", "shape": "decision", "name": "Size?", "sub": "after the survey" },
+    { "id": "adapter", "container": "l2", "name": "adapter recipe", "sub": "simple / unplanned / pre-determined" },
     { "id": "router", "container": "l2", "name": "l2-router", "sub": "shared rules" },
     { "id": "md", "container": "l2", "shape": "store", "name": "plan.md" },
     { "id": "render", "container": "l3", "name": "render.py", "sub": "check + build" },
@@ -68,9 +68,10 @@ claude-plan-pilot/
 ├── docs/                           this folder (contract md)
 ├── l0/l0-plan-pilot/               SKILL.md, references/editing-rules.md
 ├── l1/l1-flow-svg/  l1/l1-erd-svg/ SKILL.md, scripts/, assets/, examples/
-├── l2/l2-router/          SKILL.md (render-contract: 1), references/{sections,comments}.md
+├── l2/l2-router/          SKILL.md (render-contract: 1), references/{sections,comments,handoff}.md
 ├── l2/l2-adapter-simple-code-change/       SKILL.md, template.md
-├── l2/l2-adapter-large-code-write/         SKILL.md, template.md
+├── l2/l2-adapter-unplanned-large-code-write/  SKILL.md, template.md
+├── l2/l2-adapter-pre-determined-plan-write/   SKILL.md, template.md
 └── l3/l3-plan-render/              SKILL.md, CONTRACT.md, scripts/{render,serve}.py + _vendor/,
                                     assets/plan.{css,js}, tests/ (fixtures, golden, T1-T4, I1-I4, fidelity.py)
 ```
@@ -82,5 +83,6 @@ Runtime state lives outside the plugin, because an installed copy is replaced on
 ~/.claude/settings.json             pluginConfigs: plans_root
 ~/.claude-plan-pilot/ports.json     live servers: port -> pid, plan
 ${plans_root}/<feature>/<plan>/
-    plan.md  index.html  plan.state.json
+    plan.md  index.html  plan.state.json  HANDOFF.md
+$CLAUDE_JOB_DIR/tmp/visuals/<slug>/   one-off visual pages (throwaway)
 ```

@@ -1,16 +1,22 @@
 ---
-name: l2-adapter-large-code-write
-description: claude-plan-pilot L2 adapter for greenfield work (a new endpoint, service, job, pipeline or table). Flow-first plan.md with the chart at the centre, pseudo-code for logic that doesn't fit a box, an ERD when tables are added, and a Testing tab. Picked by l0-plan-pilot; loads l2-router first.
+name: l2-adapter-pre-determined-plan-write
+description: claude-plan-pilot L2 adapter for greenfield work whose details are already agreed in the conversation (a new endpoint, service, job, pipeline or table). Flow-first plan.md with the chart at the centre, pseudo-code for logic that doesn't fit a box, an ERD when tables are added. Written section by section, no interview. Picked by l2-router; loads l2-router first.
 ---
 
-# l2-adapter-large-code-write
+# l2-adapter-pre-determined-plan-write
 
-Load **l2-router** first (workflow, rules, CONTRACT.md). This adapter only sets the
-section recipe. Start from `template.md` beside this file; front matter `type: l2-adapter-large-code-write`.
+Load **l2-router** first (workflow, rules, CONTRACT.md, section writing, handoff). This
+adapter only sets the section recipe. Start from `template.md` beside this file; front matter
+`type: l2-adapter-pre-determined-plan-write`.
 
-**Pick it for:** new code or a new system. Not for a fix to existing code (l2-adapter-simple-code-change).
+**Picked for:** new code or a new system over the size threshold whose details the user and
+Claude already settled in chat, when the user answers "write" to "interview or write?". Not
+for a fix to existing code (l2-adapter-simple-code-change) or open design
+(l2-adapter-unplanned-large-code-write).
 
 ## Section recipe (Plan tab)
+
+Written one section per turn, in this order (l2-router, Section writing).
 
 1. `## Context {#p-context}`: what exists today and why it isn't enough; the real code the
    new work plugs into, with its locator.
@@ -30,9 +36,9 @@ section recipe. Start from `template.md` beside this file; front matter `type: l
    the rest renumbered (`references/sections.md`, Say it once).
 5. `## Verify {#p-verify}`: `- [ ]` checks.
 
-Tabs: `plan, questions, testing`. Testing is on by default: a `## Tests` fold with the
-T1… table, then a `testflow` coverage fold on the Plan tab's flow (l2-router
-`references/sections.md`). Add `challenges` only when the user asks.
+Tabs: `plan`. Every other tab is opt-in, added only when the user asks: `questions`,
+`testing` (a `## Tests` fold with the T1… table, then a `testflow` coverage fold on the Plan
+tab's flow; l2-router `references/sections.md`), `challenges`.
 
 ## Worked example
 

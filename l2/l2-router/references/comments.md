@@ -4,9 +4,9 @@ All three live in `plan.state.json` beside `plan.md` (generally `X.state.json` b
 The page writes through `serve.py`; agents read and write the file directly.
 
 ```json
-{"answers":    {"q1": {"choice": "carry", "note": "…", "source": "page", "agent": "", "updatedAt": "…",
+{"answers":    {"q1": {"choice": "carry", "note": "…", "sent": "…", "source": "page", "agent": "", "updatedAt": "…",
                        "review": "…", "reviewedAt": "…", "applied": "…"}},
- "challenges": {"c1": {"status": "changed", "note": "…", "resolution": "…", "source": "agent", "agent": "…", "updatedAt": "…"}},
+ "challenges": {"c1": {"status": "changed", "note": "…", "sent": "…", "resolution": "…", "source": "agent", "agent": "…", "updatedAt": "…"}},
  "comments":   {"cm-1a2b": {"md": "42-47", "node": "lookup", "quote": "…", "text": "…", "status": "open",
                             "createdAt": "…", "reply": "…", "agent": "…"}}}
 ```
@@ -15,6 +15,8 @@ The page writes through `serve.py`; agents read and write the file directly.
   shown in violet) and `applied` (what the plan now says, shown in green). Never rewrite
   the user's `note`. Write `choice`/`note` yourself only for a decision the user made in chat
   (`source: "agent"`, `agent`, `updatedAt`).
+- `sent`: the time the user pressed Enter or clicked the respond button (red until sent,
+  green after) to hand the card back; any later edit on the page clears it. Never write it.
 - `challenges`: `status` is `open | discussing | accepted | changed | rejected`; you write
   `resolution` once settled.
 - `comments`: `md` is the 1-based `plan.md` line range (`node` = the chart node id). To

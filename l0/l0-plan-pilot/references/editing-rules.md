@@ -3,14 +3,16 @@
 | level | skills                                        | edits                                   |
 |-------|-----------------------------------------------|-----------------------------------------|
 | L1    | l1-flow-svg, l1-erd-svg                       | free; spec stays backward-compatible    |
-| L2    | l2-adapter-simple-code-change, l2-adapter-large-code-write    | free                                    |
+| L2    | l2-adapter-simple-code-change,                | free                                    |
+|       | l2-adapter-unplanned-large-code-write,        |                                         |
+|       | l2-adapter-pre-determined-plan-write          |                                         |
 | L2    | l2-router                                | free; must match render-contract        |
 | L3    | l3-plan-render                                | only for a "major render change":       |
 |       |                                               | husky asks you for a reason before the  |
 |       |                                               | commit lands                            |
 
 - A new plan type is a new adapter dir under `l2/` (SKILL.md + template.md, ~60 lines) that
-  uses existing components. Add it to l0-plan-pilot's routing list. Nothing else changes.
+  uses existing components. Add it to l2-router's size-and-route list. Nothing else changes.
 - A new markdown construct is a new component: a CONTRACT.md entry, a renderer in
   `render.py`'s registry, a `contract:` bump in CONTRACT.md and `render-contract:` in
   l2-router, then `render.py components --write`. That is an L3 change.

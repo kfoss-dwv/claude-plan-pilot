@@ -12,9 +12,9 @@ page it becomes 60–120 KB.
 
 | level | skill (invoked as `claude-plan-pilot:<name>`) | owns | edits |
 |---|---|---|---|
-| L0 | `l0-plan-pilot` | routing, destination, serving, editing rules | free |
+| L0 | `l0-plan-pilot` | level routing, visual pages, destination, serving, resume, editing rules | free |
 | L1 | `l1-flow-svg`, `l1-erd-svg` | diagram specs + SVG drawing | free (fork surface) |
-| L2 | `l2-router` (router), `l2-adapter-simple-code-change`, `l2-adapter-large-code-write` | what a plan says, per plan type | free (fork surface); router pins `render-contract` |
+| L2 | `l2-router` (router: sizes and picks the adapter), `l2-adapter-simple-code-change`, `l2-adapter-unplanned-large-code-write`, `l2-adapter-pre-determined-plan-write` | what a plan says, per plan type | free (fork surface); router pins `render-contract` |
 | L3 | `l3-plan-render` | `CONTRACT.md` syntax, `render.py`, `serve.py`, page CSS/JS | locked: husky |
 
 Flow and file tree: [`docs/OVERVIEW.md`](docs/OVERVIEW.md). What a `plan.md` can contain:
@@ -47,9 +47,12 @@ One-off session without installing: `claude --plugin-dir ~/github/claude-plan-pi
 
 ## Use
 
-Ask for a plan ("plan-pilot: plan the fix for …", or `/claude-plan-pilot:l0-plan-pilot …`).
-L0 picks an adapter, Claude writes `plan.md`, `render.py` builds `index.html`, and
-`serve.py` prints a `http://127.0.0.1:879x/` URL. On the page, answer questions, reply to
+Ask for a plan ("plan the fix for …", or `/claude-plan-pilot:l0-plan-pilot …`); asking to
+draw a flow or schema gets a one-off visual page. L0 names the plan and `serve.py` prints a
+`http://127.0.0.1:879x/` URL. l2-router surveys and sizes the change: a small fix is written
+straight away; larger work is interviewed one question at a time on the page (or written
+directly when the details are already agreed), then the plan is written one section per
+turn ("next" moves on). "resume plan X" picks a plan up in a new session. On the page, answer questions, reply to
 challenges, or select any text / click a chart node to leave a comment. Then tell Claude
 "review my answers and comments": it reads `plan.state.json`, edits `plan.md`, and the
 open page reloads.
