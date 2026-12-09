@@ -3,13 +3,15 @@
 semantic change colours, and components laid out on a container grid.
 
 Usage:
-  flow.py spec.json -o figure.html              # <figure> per view: svg + legend
+  flow.py spec.json -o figure.html              # <figure>: svg + legend
   flow.py spec.json --preview preview.html      # standalone page for eyeballing
-  flow.py spec.json --svg flow.svg              # self-contained .svg per view (CSS embedded)
-  flow.py spec.json --view diff -o diff.html    # before | after | diff | both (default)
+  flow.py spec.json --svg flow.svg              # self-contained .svg (CSS embedded)
   flow.py --key                                 # legend of every shape and state
 
-Layout (layout_view) and drawing (emit_svg) are separate: layout_view returns
+One spec draws one figure. Change is shown by state (new, changed, removed, ...) on the
+items themselves; there are no before/after views.
+
+Layout (layout) and drawing (emit_svg) are separate: layout returns
 plain geometry (boxes, polylines, label anchors) that any emitter can draw.
 See ../SKILL.md for the spec format. Stdlib only.
 """
@@ -47,7 +49,6 @@ SHAPES = ("start", "action", "decision", "call", "state", "stop", "store")
 RECTS = ("action", "call", "state", "store")
 STATES = ("bug", "new", "changed", "removed", "focus", "warn")
 KINDS = ("service", "vendor", "stage", "client")
-VIEWS = ("before", "after", "diff")
 
 CSS_PATH = Path(__file__).resolve().parent.parent / "assets" / "flow.css"
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
@@ -57,7 +58,6 @@ SHAPE_LABELS = {"start": "entry", "action": "action", "decision": "decision", "c
                 "state": "state", "stop": "stop / return / error", "store": "data store"}
 STATE_LABELS = {"bug": "where the bug fires", "new": "new / proposed", "changed": "changed",
                 "removed": "removed", "focus": "what you asked about", "warn": "silent bad path", "ok": "success"}
-VIEW_LABELS = {"before": "Today", "after": "Proposed", "diff": "Today → proposed"}
 
 
 def die(msg):
@@ -80,41 +80,24 @@ def ceil4(v):
     return int(math.ceil(v / 4) * 4)
 
 
-# ---------- selection: what one view shows ----------
+# ---------- selection ----------
 
-def in_view(item, view):
-    only = item.get("only")
-    if only not in (None, "before", "after"):
-        die(f"{item.get('id', item)}: only must be 'before' or 'after'")
-    return view == "diff" or not only or only == view
+MIGRATE = "before/after views are gone (one spec draws one figure); run scripts/migrate_flow_views.py"
 
 
-def view_state(item, view):
+def item_state(item):
     s = item.get("state")
-    if isinstance(s, dict):
-        s = s.get(view) or ((s.get("after") or s.get("before")) if view == "diff" else None)
-    if not s and item.get("only") and (view == "diff" or item["only"] == "after"):
-        # What only the proposal has is new wherever it shows; what only today has is removed in the diff.
-        s = {"before": "removed", "after": "new"}[item["only"]]
+    if item.get("only") or any(isinstance(item.get(k), dict) for k in ("state", "label", "sub")):
+        die(f"{item.get('id', item)}: {MIGRATE}")
     if s and s not in STATES:
         die(f"unknown state {s!r}; use one of {STATES}")
     return s or ""
 
 
-def per_view(v, view):
-    """A value may differ by view: {"before": ..., "after": ...}; the diff shows the proposal's."""
-    if isinstance(v, dict):
-        return v.get(view) or ((v.get("after") or v.get("before")) if view == "diff" else None)
-    return v
-
-
-def has_views(spec):
-    items = spec.get("nodes", []) + spec.get("edges", []) + spec.get("containers", [])
-    return any(i.get("only") or any(isinstance(i.get(k), dict) for k in ("state", "label", "sub")) for i in items)
-
-
-def select(spec, view):
-    conts = [dict(c) for c in spec.get("containers", []) if in_view(c, view)]
+def select(spec):
+    if "views" in spec or isinstance(spec.get("desc"), dict):
+        die(f"spec {spec.get('id', '')!r}: {MIGRATE}")
+    conts = [dict(c) for c in spec.get("containers", [])]
     framed = bool(spec.get("containers"))
     if not framed:
         conts = [{"id": "_", "label": "", "row": 0, "col": 0}]
@@ -123,7 +106,7 @@ def select(spec, view):
         c.setdefault("kind", "service")
         if c["kind"] not in KINDS:
             die(f"container {c['id']}: kind must be one of {KINDS}")
-        c["state"] = view_state(c, view)
+        c["state"] = item_state(c)
         c["framed"] = framed
         c.setdefault("row", 0), c.setdefault("col", 0)
         c.setdefault("rowspan", 1), c.setdefault("colspan", 1)
@@ -131,8 +114,6 @@ def select(spec, view):
     all_ids = {n["id"] for n in spec["nodes"]}
     nodes = []
     for raw in spec["nodes"]:
-        if not in_view(raw, view):
-            continue
         n = dict(raw)
         n.setdefault("shape", "action")
         if n["shape"] not in SHAPES:
@@ -141,13 +122,11 @@ def select(spec, view):
             if "container" not in n:
                 die(f"node {n['id']}: every node needs a container once containers are used")
             if n["container"] not in C:
-                if any(c["id"] == n["container"] for c in spec["containers"]):
-                    continue  # its container is hidden in this view
                 die(f"node {n['id']}: unknown container {n['container']!r}")
         else:
             n["container"] = "_"
-        n["state"] = view_state(n, view)
-        sub = per_view(n.get("sub"), view) or []
+        n["state"] = item_state(n)
+        sub = n.get("sub") or []
         n["lines"] = [n["name"]] + ([sub] if isinstance(sub, str) else list(sub))
         nodes.append(n)
     N = {n["id"]: n for n in nodes}
@@ -156,17 +135,12 @@ def select(spec, view):
         for k in ("from", "to"):
             if raw[k] not in all_ids:
                 die(f"edge {raw['from']} -> {raw['to']}: unknown node {raw[k]!r}")
-        if not in_view(raw, view) or raw["from"] not in N or raw["to"] not in N:
-            continue
         e = dict(raw)
-        e["state"] = view_state(e, view)
-        e["label"] = per_view(e.get("label"), view)
+        e["state"] = item_state(e)
         edges.append(e)
     for raw in spec.get("groups", []):
-        if not in_view(raw, view):
-            continue
         g = dict(raw)
-        g["state"] = view_state(g, view)
+        g["state"] = item_state(g)
         g["members"] = [N[i] for i in g["nodes"] if i in N]
         if not g["members"]:
             continue
@@ -728,12 +702,12 @@ def handoffs(edges, N, C, hgap, vgap, all_nodes):
     return routes
 
 
-# ---------- whole view ----------
+# ---------- whole figure ----------
 
-def layout_view(spec, view):
-    """Plain geometry for one view: {'w','h','containers','nodes','routes'}. No SVG here."""
+def layout(spec):
+    """Plain geometry for the figure: {'w','h','containers','nodes','routes'}. No SVG here."""
     cfg = spec.get("layout", {})
-    nodes, N, edges, C = select(spec, view)
+    nodes, N, edges, C = select(spec)
     out = classify(nodes, N, edges)
     for e in edges:  # ports a hand-off will use; internal elbows keep off them
         u, v = N[e["from"]], N[e["to"]]
@@ -840,13 +814,13 @@ def path_d(pts):
     return d
 
 
-def emit_svg(L, spec, view, pid):
+def emit_svg(L, spec, pid):
     states = sorted({r["edge"]["state"] for r in L["routes"]})
     o = [f'<svg class="flow flow-main" viewBox="{L["x0"]} {L["y0"]} {L["w"]} {L["h"]}" '
          f'style="min-width:{spec.get("min_width", round(L["w"] * 0.75))}px;max-width:{round(L["w"] * 1.1)}px" role="img" '
          f'aria-labelledby="{pid}-title {pid}-desc" xmlns="http://www.w3.org/2000/svg">',
-         f'<title id="{pid}-title">{esc(view_title(spec, view))}</title>',
-         f'<desc id="{pid}-desc">{esc(view_desc(spec, view))}</desc>', "<defs>"]
+         f'<title id="{pid}-title">{esc(spec.get("title", "Logic flow"))}</title>',
+         f'<desc id="{pid}-desc">{esc(spec.get("desc", ""))}</desc>', "<defs>"]
     for s in states:
         o.append(f'<marker id="{pid}-ah{"-" + s if s else ""}" viewBox="0 0 10 10" refX="9" refY="5" '
                  f'markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">'
@@ -874,22 +848,6 @@ def emit_svg(L, spec, view, pid):
                  f'text-anchor="{anchor}"{tr}>{esc(r["edge"]["label"])}</text>')
     o.append("</svg>")
     return "\n".join(o)
-
-
-def view_title(spec, view):
-    t = spec.get("title", "Logic flow")
-    return f"{t} · {view_label(spec, view)}" if view_label(spec, view) else t
-
-
-def view_desc(spec, view):
-    d = spec.get("desc", "")
-    return d.get(view, d.get("after", "")) if isinstance(d, dict) else d
-
-
-def view_label(spec, view):
-    if view == "flow":
-        return ""
-    return spec.get("views", {}).get(view, VIEW_LABELS[view])
 
 
 # ---------- legend ----------
@@ -935,19 +893,11 @@ def full_key():
 
 # ---------- output ----------
 
-def views_for(spec, arg):
-    if arg == "both":
-        return ["before", "after"] if has_views(spec) else ["flow"]
-    return [arg]
-
-
-def render(spec, view):
-    L = layout_view(spec, "after" if view == "flow" else view)
-    pid = f'{spec.get("id", "flow")}-{view}'
-    svg = emit_svg(L, spec, view, pid)
-    cap = view_label(spec, view)
-    fig = (f'<figure class="flow-figure">\n' + (f'<figcaption class="flow-cap">{esc(cap)}</figcaption>\n' if cap else "")
-           + f'<div class="flow-scroll">\n{svg}\n</div>\n{legend(spec, L)}\n</figure>')
+def figure(spec):
+    """(svg, <figure>) for the spec: one figure, legend of what it uses."""
+    L = layout(spec)
+    svg = emit_svg(L, spec, f'{spec.get("id", "flow")}-flow')
+    fig = f'<figure class="flow-figure">\n<div class="flow-scroll">\n{svg}\n</div>\n{legend(spec, L)}\n</figure>'
     return svg, fig
 
 
@@ -955,12 +905,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("spec", nargs="?")
     ap.add_argument("--key", action="store_true", help="print a legend of every shape and state and exit")
-    ap.add_argument("--view", default="both", choices=("both",) + VIEWS,
-                    help="both (default: today + proposed as two figures when the spec has before/after items), "
-                         "before, after, or diff (one overlaid figure)")
     ap.add_argument("-o", "--out", help="write the <figure> fragment(s) here (default: stdout)")
     ap.add_argument("--preview", help="also write a standalone preview page")
-    ap.add_argument("--svg", help="also write a self-contained .svg (one per view: name-before.svg, ...)")
+    ap.add_argument("--svg", help="also write a self-contained .svg")
     a = ap.parse_args()
     if a.key:
         print(full_key())
@@ -969,9 +916,7 @@ def main():
         ap.error("spec is required unless --key is given")
     spec = json.loads(Path(a.spec).read_text())
     css = CSS_PATH.read_text()
-    views = views_for(spec, a.view)
-    rendered = [render(spec, v) for v in views]
-    frag = "\n".join(fig for _, fig in rendered)
+    svg, frag = figure(spec)
     if a.out:
         Path(a.out).write_text(frag + "\n")
     elif not (a.preview or a.svg):
@@ -982,10 +927,7 @@ def main():
             f'<style>{css}\nbody{{margin:0;padding:24px;background:#F5F6F8;display:grid;gap:24px}}'
             f'@media (prefers-color-scheme: dark){{body{{background:#121417}}}}</style>\n{frag}\n')
     if a.svg:
-        p = Path(a.svg)
-        for v, (svg, _) in zip(views, rendered):
-            target = p if len(views) == 1 else p.with_name(f"{p.stem}-{v}{p.suffix}")
-            target.write_text(svg.replace("</title>", f"</title><style>{css}</style>", 1) + "\n")
+        Path(a.svg).write_text(svg.replace("</title>", f"</title><style>{css}</style>", 1) + "\n")
 
 
 if __name__ == "__main__":

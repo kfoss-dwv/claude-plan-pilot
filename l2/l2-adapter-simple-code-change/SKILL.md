@@ -17,12 +17,14 @@ l2-adapter-unplanned-large-code-write or l2-adapter-pre-determined-plan-write.
 1. `## Context {#p-context}`: gist = the problem in one line. Then the real code as a lone
    `before` fence (`bug` when something is wrong; without `bug` it marks the area of change),
    plus `> [!bug]` for a prod error.
-2. Optional flow: only when the change alters branching. One spec; before/after via `"only"`
-   and per-view `"state"` renders today and proposed as two figures. Skip it for a one-line fix.
-3. `## 01 …` one fold per change, in landing order: gist (≤ 2 lines), `files`, then the
-   `before` / `after` pair for the same lines (identical context lines, so only the change
-   is marked). A ledger when numbers move.
-4. `## Verify {#p-verify}`: `- [ ]` checks.
+2. Optional flow: when a small chart makes the change clearer. One spec with the change
+   marked by state (`new`, `changed`, `removed`); one figure, kept small.
+3. Optional schema change: an `erd` fence when the change adds or alters tables, columns or
+   joins, marked by state (`new`, `changed`, `legacy`).
+4. `## 01 …` one fold per change, in landing order: gist (≤ 2 lines). Every code change
+   shows its `before` / `after` pair for the same lines (identical context lines, so only
+   the change is marked), even when a flow is present. A ledger when numbers move.
+5. `## Files {#p-files}`: one `filetree` fence, a line per file (`A|M|D path — reason`).
 
 Tabs: `plan, questions`. Testing is off unless the user asks or the change spans services.
 Keep it short: 2–4 work folds, 1–4 questions.
@@ -32,10 +34,6 @@ Keep it short: 2–4 work folds, 1–4 questions.
 ````markdown
 ## 01 Pass the full promo credit {#p-01}
 Skip `prorate` for promo plans so the vendor sees the whole credit.
-```files
-services/billing/upgrade.go
-- Branch on `sub.Plan.Promo` before `prorate`.
-```
 ```go services/billing/upgrade.go:212 before bug
 	credit := prorate(sub.Plan.Price, sub.DaysLeft(), sub.Plan.TermDays)
 ```

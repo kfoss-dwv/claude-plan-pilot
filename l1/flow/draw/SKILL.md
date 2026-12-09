@@ -1,6 +1,6 @@
 ---
 name: l1-flow-svg
-description: claude-plan-pilot L1 drawing. The JSON spec format for logic flowcharts (shapes, change colours, containers, before/after views) used inside ```flow fences of a plan-pilot plan.md. Load it when writing a ```flow fence, or when the user asks to draw an endpoint, handler, state machine, pipeline or inter-service flow for a plan-pilot plan. Not for schema (use l1-erd-svg).
+description: claude-plan-pilot L1 drawing. The JSON spec format for logic flowcharts (shapes, change colours shown by state, containers; one spec draws one figure) used inside ```flow fences of a plan-pilot plan.md. Load it when writing a ```flow fence, or when the user asks to draw an endpoint, handler, state machine, pipeline or inter-service flow for a plan-pilot plan. Not for schema (use l1-erd-svg).
 ---
 
 # l1-flow-svg
@@ -27,10 +27,10 @@ This skill draws behaviour (what the code does), not data shape.
    Start from `examples/upgrade-proration.json` (one service, guards with side
    exits, bug path, proposed branch + merge, skip edge, focus) or
    `examples/social-login.json` (two stacked clients → one tall service column
-   → external vendor and back, before/after).
+   → external vendor and back, change marked by state).
 3. **Render + look once:**
    ```bash
-   S=${CLAUDE_PLUGIN_ROOT}/l1/l1-flow-svg
+   S=${CLAUDE_PLUGIN_ROOT}/l1/flow/draw
    python3 $S/scripts/flow.py spec.json -o figure.html --preview preview.html
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
      --hide-scrollbars --window-size=1300,1600 --screenshot=shot.png "file://$PWD/preview.html"
@@ -40,9 +40,8 @@ This skill draws behaviour (what the code does), not data shape.
 4. **In a plan.md** the fence is the embed: `render.py` runs this script, inlines
    `assets/flow.css` once per page and tags every node with `data-node`.
 
-Other outputs: `--svg flow.svg` (self-contained, CSS embedded; one file per view
-as `flow-before.svg` / `flow-after.svg`), `--view before|after|diff|both`,
-`--key` (a legend of every shape and state for a page-level key).
+Other outputs: `--svg flow.svg` (self-contained, CSS embedded) and `--key` (a legend
+of every shape and state for a page-level key).
 
 ## Shapes
 
@@ -65,53 +64,49 @@ as `flow-before.svg` / `flow-after.svg`), `--view before|after|diff|both`,
 | `bug`     | red fill / red line          | where the bug fires and the path it takes |
 | `new`     | blue fill / blue line        | proposed addition |
 | `changed` | dashed blue outline / line   | existing step whose behaviour changes |
-| `removed` | grey dashed, struck through  | goes away (shown in the diff view) |
+| `removed` | grey dashed, struck through  | goes away |
 | `focus`   | violet halo                  | the part the user asked about |
 | `warn`    | amber dashed                 | a silent bad path (succeeds but is wrong) |
 
 Keep it to the story the doc is telling: one bug path, the change, one focus.
 
-## Before / after
+## Showing change
 
-One spec, two figures by default (today, then proposed):
-
-- `"only": "before"` / `"only": "after"` on a node, edge or container keeps it
-  to one view. An after-only item is drawn `new` automatically; in the diff
-  view a before-only item is drawn `removed`.
-- `state`, `label` and `sub` can differ per view:
-  `"state": {"before": "bug", "after": "changed"}`.
-- `--view diff` overlays both into one figure; use it only when the user asks for a
-  single merged picture.
+One spec draws one figure: today's flow with the change on it. Mark each item yourself:
+`new` for what the change adds, `changed` for an existing step that behaves differently,
+`removed` for what goes away (it stays on the chart, grey and dashed, so the reader sees
+what replaced it), `bug` for today's failing path. Never draw a Today figure and a Proposed
+figure. A spec with `"only"`, `"views"` or a per-view `state` / `label` / `sub` / `desc` dict
+is the old two-view format: flow.py refuses it and names `scripts/migrate_flow_views.py`.
 
 ## Spec reference
 
 ```jsonc
 {
   "id": "upgrade",                       // prefixes svg ids; unique per page
-  "title": "…",                          // accessible name (view label appended)
-  "desc": "…" | {"before": "…", "after": "…"},   // full-sentence description per view
-  "views": {"before": "Today", "after": "Proposed"},   // figure captions
+  "title": "…",                          // accessible name
+  "desc": "…",                           // full-sentence description
   "legend": {"focus": "the reset the user asked about"},    // override legend wording
   "layout": { "hgap": 96, "vgap": 64, "valign": "center" | "top", "uniform": true },
   "containers": [{                       // omit entirely for a single-component flow
     "id": "identity", "label": "Identity service",
     "kind": "service" | "vendor" | "client" | "stage",   // vendor = dashed, tagged "external"
     "row": 0, "col": 1, "rowspan": 2, "colspan": 1,       // grid placement; spans fill the cells
-    "tag": "Go · ECS", "state": "new", "only": "after"
+    "tag": "Go · ECS", "state": "new"
   }],
   "groups": [{                           // a runtime unit inside one container, boxed around its steps
     "id": "api_fn", "label": "email-verification-api", "tag": "AWS LAMBDA",
-    "nodes": ["route", "status", "send"], "state": "new", "only": "after"
+    "nodes": ["route", "status", "send"], "state": "new"
   }],
   "nodes": [{
     "id": "lookup", "container": "identity",
     "shape": "decision", "name": "Email on file?", "sub": "by normalized email" | ["line 1", "line 2"],
-    "state": "bug" | {"before": "bug", "after": "changed"},
-    "outcome": "ok", "only": "after"
+    "state": "bug" | "new" | "changed" | "removed" | "focus" | "warn",
+    "outcome": "ok"
   }],
   "edges": [{
     "from": "lookup", "to": "create", "label": "no",
-    "state": "bug", "only": "before",
+    "state": "bug",
     "exit": "down" | "right",           // override the side-exit rule (below)
     "enter": "left" | "right",          // drop from the source, then into the target's side,
                                          // so it doesn't share a lane with other edges into it

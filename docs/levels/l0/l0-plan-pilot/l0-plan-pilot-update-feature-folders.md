@@ -1,6 +1,6 @@
 ---
 title: feature folders update
-contract: 1
+contract: 2
 doc: update
 skill: l0/l0-plan-pilot
 status: landed

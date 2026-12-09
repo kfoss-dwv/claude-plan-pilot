@@ -1,6 +1,6 @@
 ---
 title: l1-flow-svg init
-contract: 1
+contract: 2
 doc: init
 skill: l1/l1-flow-svg
 status: landed

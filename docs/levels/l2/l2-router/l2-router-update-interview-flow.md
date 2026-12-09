@@ -1,6 +1,6 @@
 ---
 title: interview flow update
-contract: 1
+contract: 2
 doc: update
 skill: l2/l2-router
 status: landed
@@ -76,177 +76,34 @@ The skill's description is the whole trigger: Claude reads every description eac
 {
  "id": "trigger",
  "caption": "Claude Code shows the model every skill's description; the model calls the skill when the description fits. Today l0's description only fits when Ken asks for a plan-pilot page; proposed, it also fits whenever Claude judges a visual or plan would help, on any turn.",
- "views": {
-  "before": "Today",
-  "after": "Proposed"
- },
  "containers": [
-  {
-   "id": "cc",
-   "label": "Claude Code",
-   "kind": "service",
-   "row": 0,
-   "col": 0
-  },
-  {
-   "id": "md",
-   "label": "Claude (any turn)",
-   "kind": "service",
-   "row": 0,
-   "col": 1
-  }
+  {"id": "cc", "label": "Claude Code", "kind": "service", "row": 0, "col": 0},
+  {"id": "md", "label": "Claude (any turn)", "kind": "service", "row": 0, "col": 1}
  ],
  "nodes": [
-  {
-   "id": "turn",
-   "container": "cc",
-   "shape": "start",
-   "name": "Any turn",
-   "sub": "Ken's message, or mid-task"
-  },
-  {
-   "id": "slash",
-   "container": "cc",
-   "shape": "decision",
-   "name": "/claude-plan-pilot:… typed?"
-  },
-  {
-   "id": "direct",
-   "container": "cc",
-   "shape": "stop",
-   "outcome": "ok",
-   "name": "l0 loaded",
-   "sub": "no judgement"
-  },
-  {
-   "id": "list",
-   "container": "cc",
-   "shape": "action",
-   "name": "Skill descriptions in context",
-   "sub": "every installed skill, every turn"
-  },
-  {
-   "id": "asked",
-   "container": "md",
-   "shape": "decision",
-   "name": "Ken asked for it?",
-   "state": {
-    "before": "focus",
-    "after": "changed"
-   },
-   "sub": {
-    "before": "said plan-pilot + wants its page",
-    "after": "plan, plan-pilot, or a visual"
-   }
-  },
-  {
-   "id": "helps",
-   "container": "md",
-   "shape": "decision",
-   "name": "Would a visual or plan help?",
-   "sub": "D17: flow, schema, multi-file diff",
-   "only": "after"
-  },
-  {
-   "id": "other",
-   "container": "md",
-   "shape": "decision",
-   "name": "html-plan / flow-svg / erd-svg fit?",
-   "sub": "competing descriptions",
-   "state": "warn",
-   "only": "before"
-  },
-  {
-   "id": "otherskill",
-   "container": "md",
-   "shape": "stop",
-   "name": "Other skill wins",
-   "state": "warn",
-   "only": "before"
-  },
-  {
-   "id": "l0",
-   "container": "md",
-   "shape": "stop",
-   "outcome": "ok",
-   "name": "Skill(l0-plan-pilot)",
-   "sub": {
-    "before": "only when asked",
-    "after": "→ routing flow"
-   }
-  },
-  {
-   "id": "chat",
-   "container": "md",
-   "shape": "stop",
-   "name": "Answer in chat",
-   "sub": {
-    "before": "even when a chart would help",
-    "after": "small snippet: code block"
-   }
-  }
+  {"id": "turn", "container": "cc", "shape": "start", "name": "Any turn", "sub": "Ken's message, or mid-task"},
+  {"id": "slash", "container": "cc", "shape": "decision", "name": "/claude-plan-pilot:… typed?"},
+  {"id": "direct", "container": "cc", "shape": "stop", "outcome": "ok", "name": "l0 loaded", "sub": "no judgement"},
+  {"id": "list", "container": "cc", "shape": "action", "name": "Skill descriptions in context", "sub": "every installed skill, every turn"},
+  {"id": "asked", "container": "md", "shape": "decision", "name": "Ken asked for it?", "state": "changed", "sub": "plan, plan-pilot, or a visual"},
+  {"id": "helps", "container": "md", "shape": "decision", "name": "Would a visual or plan help?", "sub": "D17: flow, schema, multi-file diff", "state": "new"},
+  {"id": "other", "container": "md", "shape": "decision", "name": "html-plan / flow-svg / erd-svg fit?", "sub": "competing descriptions", "state": "warn"},
+  {"id": "otherskill", "container": "md", "shape": "stop", "name": "Other skill wins", "state": "warn"},
+  {"id": "l0", "container": "md", "shape": "stop", "outcome": "ok", "name": "Skill(l0-plan-pilot)", "sub": "→ routing flow"},
+  {"id": "chat", "container": "md", "shape": "stop", "name": "Answer in chat", "sub": "small snippet: code block"}
  ],
  "edges": [
-  {
-   "from": "turn",
-   "to": "slash"
-  },
-  {
-   "from": "slash",
-   "to": "list",
-   "label": "no"
-  },
-  {
-   "from": "slash",
-   "to": "direct",
-   "label": "yes"
-  },
-  {
-   "from": "list",
-   "to": "asked"
-  },
-  {
-   "from": "asked",
-   "to": "l0",
-   "label": "yes"
-  },
-  {
-   "from": "asked",
-   "to": "other",
-   "label": "no",
-   "only": "before"
-  },
-  {
-   "from": "other",
-   "to": "chat",
-   "label": "no",
-   "only": "before"
-  },
-  {
-   "from": "other",
-   "to": "otherskill",
-   "label": "yes",
-   "only": "before"
-  },
-  {
-   "from": "asked",
-   "to": "helps",
-   "label": "no",
-   "only": "after"
-  },
-  {
-   "from": "helps",
-   "to": "l0",
-   "label": "yes",
-   "only": "after",
-   "state": "new"
-  },
-  {
-   "from": "helps",
-   "to": "chat",
-   "label": "no",
-   "only": "after"
-  }
+  {"from": "turn", "to": "slash"},
+  {"from": "slash", "to": "list", "label": "no"},
+  {"from": "slash", "to": "direct", "label": "yes"},
+  {"from": "list", "to": "asked"},
+  {"from": "asked", "to": "l0", "label": "yes"},
+  {"from": "asked", "to": "other", "label": "no", "state": "removed"},
+  {"from": "other", "to": "chat", "label": "no", "state": "removed"},
+  {"from": "other", "to": "otherskill", "label": "yes", "state": "removed"},
+  {"from": "asked", "to": "helps", "label": "no", "state": "new"},
+  {"from": "helps", "to": "l0", "label": "yes", "state": "new"},
+  {"from": "helps", "to": "chat", "label": "no", "state": "new"}
  ]
 }
 ```
@@ -285,10 +142,6 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
 {
  "id": "routing",
  "caption": "Adapter choice moves from l0 into l2-router, after the survey, so it can size the change. Every adapter hands back to l0 to build and serve (unchanged). New: a visual route for one-off pages (D15–D17).",
- "views": {
-  "before": "Today",
-  "after": "Proposed"
- },
  "containers": [
   {
    "id": "l0",
@@ -303,7 +156,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "kind": "service",
    "row": 0,
    "col": 1,
-   "only": "after"
+   "state": "new"
   }
  ],
  "nodes": [
@@ -320,7 +173,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "decision",
    "name": "Visual only?",
    "sub": "Claude judges (D17)",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "level",
@@ -347,7 +200,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
     "session tmp dir, untabbed",
     "serve + copy URL (D16, D13)"
    ],
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "name",
@@ -360,29 +213,28 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "container": "l0",
    "shape": "decision",
    "name": "Fix or new code?",
-   "state": "removed",
-   "only": "before"
+   "state": "removed"
   },
   {
    "id": "simple_b",
    "container": "l0",
    "shape": "stop",
    "name": "simple-code-change",
-   "only": "before"
+   "state": "removed"
   },
   {
    "id": "large_b",
    "container": "l0",
    "shape": "stop",
    "name": "large-code-write",
-   "only": "before"
+   "state": "removed"
   },
   {
    "id": "alone_b",
    "container": "l0",
    "shape": "stop",
    "name": "l2-router alone",
-   "only": "before"
+   "state": "removed"
   },
   {
    "id": "survey",
@@ -390,15 +242,14 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "action",
    "name": "Survey code",
    "sub": "moved up: before routing",
-   "state": "changed",
-   "only": "after"
+   "state": "changed"
   },
   {
    "id": "code",
    "container": "l2",
    "shape": "decision",
    "name": "Code change?",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "alone",
@@ -406,21 +257,20 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "stop",
    "name": "router alone",
    "sub": "runbook, investigation",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "size",
    "container": "l2",
    "shape": "decision",
    "name": "≤30 lines, ≤3 files?",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "simple",
    "container": "l2",
    "shape": "stop",
    "name": "simple-code-change",
-   "only": "after",
    "state": "changed",
    "sub": "now capped by size"
   },
@@ -430,7 +280,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "decision",
    "name": "Details agreed?",
    "sub": "in this conversation",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "ask",
@@ -438,7 +288,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "decision",
    "name": "Interview or write?",
    "sub": "asks Ken",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "predet",
@@ -446,7 +296,7 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "stop",
    "name": "pre-determined-plan-write",
    "sub": "large-code-write renamed",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "unplanned",
@@ -454,31 +304,31 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
    "shape": "stop",
    "name": "unplanned-large-code-write",
    "sub": "flow 2",
-   "only": "after"
+   "state": "new"
   }
  ],
  "edges": [
   {
    "from": "req",
    "to": "level",
-   "only": "before"
+   "state": "removed"
   },
   {
    "from": "req",
    "to": "vis",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "vis",
    "to": "level",
    "label": "no",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "vis",
    "to": "visual",
    "label": "yes",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "level",
@@ -493,84 +343,84 @@ l0 only routes to a level and names the plan; l2-router surveys, sizes the chang
   {
    "from": "name",
    "to": "kind",
-   "only": "before"
+   "state": "removed"
   },
   {
    "from": "kind",
    "to": "large_b",
    "label": "new code",
-   "only": "before"
+   "state": "removed"
   },
   {
    "from": "kind",
    "to": "simple_b",
    "label": "fix",
-   "only": "before"
+   "state": "removed"
   },
   {
    "from": "kind",
    "to": "alone_b",
    "label": "other",
-   "only": "before",
+   "state": "removed",
    "exit": "down"
   },
   {
    "from": "name",
    "to": "survey",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "survey",
    "to": "code",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "code",
    "to": "size",
    "label": "yes",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "code",
    "to": "alone",
    "label": "no",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "size",
    "to": "agreed",
    "label": "no",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "size",
    "to": "simple",
    "label": "yes",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "agreed",
    "to": "ask",
    "label": "yes",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "ask",
    "to": "unplanned",
    "label": "interview",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "ask",
    "to": "predet",
    "label": "write",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "agreed",
    "to": "unplanned",
    "label": "no",
-   "only": "after"
+   "state": "new"
   }
  ]
 }
@@ -583,9 +433,6 @@ unplanned-large-code-write asks one question per turn on the page and wakes on t
 {
  "id": "interview",
  "caption": "unplanned-large-code-write: one question per turn, answered on the page, picked up by a watcher. Everything here is new.",
- "views": {
-  "after": "Proposed"
- },
  "containers": [
   {
    "id": "cl",
@@ -833,42 +680,41 @@ Both adapters write the plan one section per turn, flow first, and wait for "nex
 {
   "id": "sections",
   "caption": "Today the whole plan.md is written in one go. Proposed: one section per turn, flow first, Ken reviews each before the next; the URL lands on the clipboard at the end.",
-  "views": {"before": "Today", "after": "Proposed"},
   "containers": [
     {"id": "cl", "label": "Claude session", "kind": "service", "row": 0, "col": 0},
-    {"id": "pg", "label": "Served page", "kind": "client", "row": 0, "col": 1, "only": "after"}
+    {"id": "pg", "label": "Served page", "kind": "client", "row": 0, "col": 1, "state": "new"}
   ],
   "nodes": [
-    {"id": "enter", "container": "cl", "shape": "start", "name": "Write phase", "sub": {"before": "adapter loaded", "after": "decisions done, or pre-determined loaded"}},
-    {"id": "all", "container": "cl", "shape": "action", "name": "Write whole plan.md", "state": "removed", "only": "before"},
-    {"id": "more", "container": "cl", "shape": "decision", "name": "Sections left?", "sub": "recipe order, flow first", "only": "after"},
-    {"id": "write", "container": "cl", "shape": "action", "name": "Write one section", "sub": "stage line → next section", "only": "after"},
-    {"id": "breaks", "container": "cl", "shape": "decision", "name": "Breaks a decision?", "only": "after"},
-    {"id": "reopen", "container": "cl", "shape": "stop", "name": "Reopen as qN", "sub": "flow 2, then back here", "only": "after"},
+    {"id": "enter", "container": "cl", "shape": "start", "name": "Write phase", "sub": "decisions done, or pre-determined loaded"},
+    {"id": "all", "container": "cl", "shape": "action", "name": "Write whole plan.md", "state": "removed"},
+    {"id": "more", "container": "cl", "shape": "decision", "name": "Sections left?", "sub": "recipe order, flow first", "state": "new"},
+    {"id": "write", "container": "cl", "shape": "action", "name": "Write one section", "sub": "stage line → next section", "state": "new"},
+    {"id": "breaks", "container": "cl", "shape": "decision", "name": "Breaks a decision?", "state": "new"},
+    {"id": "reopen", "container": "cl", "shape": "stop", "name": "Reopen as qN", "sub": "flow 2, then back here", "state": "new"},
     {"id": "build", "container": "cl", "shape": "action", "name": "check + build"},
-    {"id": "batch", "container": "cl", "shape": "action", "name": "Handle open comments", "sub": "one batch: edit, reply in state", "only": "after"},
-    {"id": "copy", "container": "cl", "shape": "action", "name": "pbcopy page URL", "sub": "D13", "only": "after"},
-    {"id": "done", "container": "cl", "shape": "stop", "outcome": "ok", "name": "Plan done", "sub": {"before": "URL + path in chat", "after": "URL on clipboard; not approval to build"}},
+    {"id": "batch", "container": "cl", "shape": "action", "name": "Handle open comments", "sub": "one batch: edit, reply in state", "state": "new"},
+    {"id": "copy", "container": "cl", "shape": "action", "name": "pbcopy page URL", "sub": "D13", "state": "new"},
+    {"id": "done", "container": "cl", "shape": "stop", "outcome": "ok", "name": "Plan done", "sub": "URL on clipboard; not approval to build"},
 
-    {"id": "read", "container": "pg", "shape": "action", "name": "Ken reads, comments", "sub": "no watcher", "only": "after"},
-    {"id": "next", "container": "pg", "shape": "action", "name": "\"next\" in chat", "only": "after"}
+    {"id": "read", "container": "pg", "shape": "action", "name": "Ken reads, comments", "sub": "no watcher", "state": "new"},
+    {"id": "next", "container": "pg", "shape": "action", "name": "\"next\" in chat", "state": "new"}
   ],
   "edges": [
-    {"from": "enter", "to": "all", "only": "before"},
-    {"from": "all", "to": "build", "only": "before"},
-    {"from": "build", "to": "done", "only": "before"},
+    {"from": "enter", "to": "all", "state": "removed"},
+    {"from": "all", "to": "build", "state": "removed"},
+    {"from": "build", "to": "done", "state": "removed"},
 
-    {"from": "enter", "to": "more", "only": "after"},
-    {"from": "more", "to": "write", "label": "yes", "only": "after"},
-    {"from": "write", "to": "breaks", "only": "after"},
-    {"from": "breaks", "to": "build", "label": "no", "only": "after"},
-    {"from": "breaks", "to": "reopen", "label": "yes", "only": "after"},
-    {"from": "build", "to": "read", "only": "after"},
-    {"from": "read", "to": "next", "only": "after"},
-    {"from": "next", "to": "batch", "only": "after"},
-    {"from": "batch", "to": "more", "back": true, "only": "after"},
-    {"from": "more", "to": "copy", "label": "no", "only": "after", "exit": "down"},
-    {"from": "copy", "to": "done", "only": "after"}
+    {"from": "enter", "to": "more", "state": "new"},
+    {"from": "more", "to": "write", "label": "yes", "state": "new"},
+    {"from": "write", "to": "breaks", "state": "new"},
+    {"from": "breaks", "to": "build", "label": "no", "state": "new"},
+    {"from": "breaks", "to": "reopen", "label": "yes", "state": "new"},
+    {"from": "build", "to": "read", "state": "new"},
+    {"from": "read", "to": "next", "state": "new"},
+    {"from": "next", "to": "batch", "state": "new"},
+    {"from": "batch", "to": "more", "back": true, "state": "new"},
+    {"from": "more", "to": "copy", "label": "no", "exit": "down", "state": "new"},
+    {"from": "copy", "to": "done", "state": "new"}
   ]
 }
 
@@ -890,10 +736,6 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
 {
  "id": "resume",
  "caption": "The handoff file carries only what plan.md can't: what to read, the stage, and (on request) a short brief. A lost session resumes from the stage line and the state file.",
- "views": {
-  "before": "Today",
-  "after": "Proposed"
- },
  "containers": [
   {
    "id": "old",
@@ -901,7 +743,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "kind": "service",
    "row": 0,
    "col": 0,
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "new",
@@ -917,7 +759,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "container": "old",
    "shape": "start",
    "name": "Ken: \"handoff\"",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "brief",
@@ -928,7 +770,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
     "a few lines: where we are,",
     "what's next; never plan content"
    ],
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "lost",
@@ -936,21 +778,21 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "start",
    "name": "Session lost",
    "sub": "closed, crashed, compacted",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "start_b",
    "container": "new",
    "shape": "start",
    "name": "New session",
-   "only": "before"
+   "state": "removed"
   },
   {
    "id": "start",
    "container": "new",
    "shape": "start",
    "name": "\"resume plan X\"",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "cold",
@@ -958,8 +800,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "stop",
    "name": "Starts cold",
    "sub": "Ken re-explains; Claude re-surveys",
-   "state": "warn",
-   "only": "before"
+   "state": "warn"
   },
   {
    "id": "find",
@@ -967,7 +808,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "action",
    "name": "Find plan folder",
    "sub": "plans_root or docs/levels",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "read",
@@ -975,21 +816,21 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "action",
    "name": "Read Context files",
    "sub": "only what the handoff lists",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "has",
    "container": "new",
    "shape": "decision",
    "name": "Handoff prompt?",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "use",
    "container": "new",
    "shape": "action",
    "name": "Take the brief",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "infer",
@@ -997,7 +838,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "action",
    "name": "Infer from stage line",
    "sub": "+ plan.state.json answers, comments",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "serve",
@@ -1005,14 +846,14 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "shape": "action",
    "name": "serve.py start",
    "sub": "no-op if still running",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "stage",
    "container": "new",
    "shape": "decision",
    "name": "Stage?",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "q",
@@ -1021,7 +862,7 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "outcome": "ok",
    "name": "Re-arm watcher",
    "sub": "on the open qN; flow 2",
-   "only": "after"
+   "state": "new"
   },
   {
    "id": "s",
@@ -1030,84 +871,84 @@ The handoff file holds what plan.md can't: the files to read, the stage, and a b
    "outcome": "ok",
    "name": "Wait for \"next\"",
    "sub": "flow 3",
-   "only": "after"
+   "state": "new"
   }
  ],
  "edges": [
   {
    "from": "start_b",
    "to": "cold",
-   "only": "before"
+   "state": "removed"
   },
   {
    "from": "ask",
    "to": "brief",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "brief",
    "to": "start",
    "label": "new session",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "lost",
    "to": "start",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "start",
    "to": "find",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "find",
    "to": "read",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "read",
    "to": "has",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "has",
    "to": "use",
    "label": "yes",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "has",
    "to": "infer",
    "label": "no",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "use",
    "to": "serve",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "infer",
    "to": "serve",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "serve",
    "to": "stage",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "stage",
    "to": "q",
    "label": "decisions",
-   "only": "after"
+   "state": "new"
   },
   {
    "from": "stage",
    "to": "s",
    "label": "writing",
-   "only": "after"
+   "state": "new"
   }
  ]
 }

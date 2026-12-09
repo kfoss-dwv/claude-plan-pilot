@@ -13,7 +13,7 @@ page it becomes 60–120 KB.
 | level | skill (invoked as `claude-plan-pilot:<name>`) | owns | edits |
 |---|---|---|---|
 | L0 | `l0-plan-pilot` | level routing, visual pages, destination, serving, resume, editing rules | free |
-| L1 | `l1-flow-svg`, `l1-erd-svg` | diagram specs + SVG drawing | free (fork surface) |
+| L1 | `l1-flow-svg`, `l1-erd-svg` (`l1/<name>/draw`), fence components (`l1/<name>/render` + `l1/route.py`) | diagram specs + SVG drawing; each fence's check + render | free (fork surface); a new fence is a folder + a route line |
 | L2 | `l2-router` (router: sizes and picks the adapter), `l2-adapter-simple-code-change`, `l2-adapter-unplanned-large-code-write`, `l2-adapter-pre-determined-plan-write` | what a plan says, per plan type | free (fork surface); router pins `render-contract` |
 | L3 | `l3-plan-render` | `CONTRACT.md` syntax, `render.py`, `serve.py`, page CSS/JS | locked: husky |
 

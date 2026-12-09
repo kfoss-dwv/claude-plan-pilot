@@ -1,8 +1,10 @@
 # Bugbot: keep docs/ true to the code
 
-1. A PR that changes lN/<skill>/ must also change docs/levels/lN/<skill>/<skill>.md.
-2. A PR that adds, removes or renames a render component (render.py registry or
-   CONTRACT.md) must update docs/COMPONENTS_AVAILABLE.md (regenerate it with
+1. A PR that changes lN/<skill>/ must also change docs/levels/lN/<skill>/<skill>.md. For
+   l1/<name>/draw that is docs/levels/l1/l1-<name>-svg/; for l1/<name>/render or
+   l1/route.py it is docs/levels/l1/l1-components.md.
+2. A PR that adds, removes or renames a render component (l1/route.py, a component's
+   COMPONENT row, the render.py registry or CONTRACT.md) must update docs/COMPONENTS_AVAILABLE.md (regenerate it with
    `python3 l3/l3-plan-render/scripts/render.py components --write`; never hand-edit it).
 3. A PR that adds, moves or removes a skill, script or level, or changes the level
    flow, must update docs/OVERVIEW.md (flow chart and file tree).

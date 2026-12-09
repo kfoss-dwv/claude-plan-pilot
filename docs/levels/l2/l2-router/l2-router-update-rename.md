@@ -1,6 +1,6 @@
 ---
 title: rename update
-contract: 1
+contract: 2
 doc: update
 skill: l2/l2-router
 status: landed

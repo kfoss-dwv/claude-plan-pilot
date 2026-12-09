@@ -22,7 +22,7 @@ doesn't start a plan.
 
 1. **Folder.** No naming question: `$CLAUDE_JOB_DIR/tmp/visuals/<slug>/` when
    `$CLAUDE_JOB_DIR` is set, else `mktemp -d`. It is throwaway.
-2. **Write** an untabbed `plan.md` there: front matter `title`, `contract: 1`, `h1`, no
+2. **Write** an untabbed `plan.md` there: front matter `title`, `contract: 2`, `h1`, no
    `tabs`, then the `flow` / `erd` / `before`-`after` fences (load l1-flow-svg or l1-erd-svg
    for the spec). `render.py check`, then build.
 3. **Serve and copy:** `$SERVE start DIR`, then the URL to the clipboard (below). Answer in

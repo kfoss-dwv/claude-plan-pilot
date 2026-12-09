@@ -1,6 +1,6 @@
 ---
 title: TODO(plan) 2-4 words
-contract: 1
+contract: 2
 type: l2-adapter-unplanned-large-code-write
 eyebrow: TODO(plan) repo · TICKET · yyyy-mm-dd
 h1: TODO(plan) the goal as one sentence

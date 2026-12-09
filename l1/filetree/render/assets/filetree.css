@@ -1,0 +1,41 @@
+/* filetree: the Files explorer. Ported from the checkout plan's .fx-* html-block; plan.css tokens only. */
+.filetree { margin: 16px 0; font-family: var(--font-sans); color: var(--fg); }
+.ft-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.ft-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ft-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.ft-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.ft-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .ft-grid { grid-template-columns: 1fr; } }
+.ft-tree { border: 1px solid var(--line); border-radius: 10px; padding: 8px 6px; background: var(--surface); max-height: 640px; overflow: auto; font-size: 13px; }
+.ft-kids { padding-left: 14px; }
+.ft-row { display: flex; align-items: center; gap: 7px; min-height: 28px; border-radius: 6px; padding: 0 8px 0 6px; color: var(--muted); list-style: none; }
+.ft-row::-webkit-details-marker { display: none; }
+summary.ft-row { font-weight: 600; cursor: pointer; }
+.ft-file { color: var(--fg); cursor: pointer; }
+.ft-row:hover { background: var(--code-bg); }
+.ft-file.on { background: var(--code-bg); color: var(--fg); box-shadow: inset 2px 0 0 var(--brand); }
+.ft-file:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.ft-same { font-style: italic; cursor: default; }
+.ft-same:hover { background: none; }
+.ft-ico { flex: 0 0 15px; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ft-n { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ft-c { font-size: 11px; font-weight: 500; color: var(--muted); }
+details[open] > summary .ft-c { display: none; }
+.ft-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; }
+.ft-dot.ft-a { background: var(--ok); }
+.ft-dot.ft-m { background: var(--warn); }
+.ft-dot.ft-d { border: 1.5px solid var(--bug); }
+.ft-file.ft-d .ft-n, .ft-title.ft-d { text-decoration: line-through; color: var(--muted); }
+.ft-card { display: none; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--surface); min-width: 0; }
+.ft-card.on { display: flex; }
+.ft-head { display: flex; gap: 12px; align-items: center; }
+.ft-tile { flex: 0 0 48px; height: 48px; border-radius: 10px; background: var(--code-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 9px; font-weight: 700; color: var(--muted); }
+.ft-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; margin-bottom: 4px; }
+.ft-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.ft-bA { background: var(--ok); color: var(--bg); }
+.ft-bM { background: var(--warn-soft); color: var(--warn); }
+.ft-bD { border: 1px solid var(--bug); color: var(--bug); }
+.ft-path { font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.ft-why { margin: 0; font-size: 14px; line-height: 1.5; }
+.ft-details { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.ft-details li + li { margin-top: 4px; }

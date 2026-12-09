@@ -1,6 +1,6 @@
 ---
 title: l3-plan-render
-contract: 1
+contract: 2
 doc: skill
 skill: l3/l3-plan-render
 status: landed

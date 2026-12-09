@@ -1,6 +1,6 @@
 ---
 title: Flow node notes after
-contract: 1
+contract: 2
 type: l2-adapter-pre-determined-plan-write
 eyebrow: example · user-verification · send (E2)
 h1: The box is split into its real calls, and each step a reader would stop at carries a stand-alone note
@@ -18,7 +18,6 @@ Send switches on the scope (no rules, Q3): email today, other-scope for a future
   "id": "send",
   "title": "POST verification:send (E2)",
   "caption": "Send: a conditional write gates the publish. The cooldown is written before the publish, so after a 502 the user still waits out the 30s.",
-  "views": {"after": "Send (E2)"},
   "nodes": [
     {"id": "entry", "shape": "start", "name": "POST …/verification:send", "sub": "kids · SigV4", "state": "new"},
     {"id": "valid", "shape": "decision", "name": "Valid?", "sub": "domain · personId · email"},

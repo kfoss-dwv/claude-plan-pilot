@@ -1,6 +1,6 @@
 ---
 title: plan-pilot docs
-contract: 1
+contract: 2
 doc: overview
 summary: How the repo docs work and where to start. Every file here is contract-format markdown, so the same renderer that draws plans draws the docs.
 chips: docs | contract 1

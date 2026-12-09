@@ -1,6 +1,6 @@
 ---
 title: l3-plan-render init
-contract: 1
+contract: 2
 doc: init
 skill: l3/l3-plan-render
 status: landed

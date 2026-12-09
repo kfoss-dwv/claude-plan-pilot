@@ -1,6 +1,6 @@
 ---
 title: l2-adapter-pre-determined-plan-write
-contract: 1
+contract: 2
 doc: skill
 skill: l2/l2-adapter-pre-determined-plan-write
 status: landed

@@ -28,7 +28,7 @@ The `# Decisions` tab is written alone, one question per turn, until decisions a
    - `before`/`after` and numbered steps when the choice touches few lines;
    - a `flow` when it changes the path through the code;
    - an `erd` for a table or column choice;
-   - `files` when where the code lives is the question.
+   - `filetree` when where the code lives is the question.
    Little prose: the fences carry it.
 4. **check + build** (l2-router steps 3–4); the served page reloads.
 5. **Arm the watcher** with Bash `run_in_background` (timeout up to 7200000 ms), path to the

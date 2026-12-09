@@ -25,7 +25,7 @@ def build(text, name="plan.md"):
     return page, render.build(page)
 
 
-HEAD = "---\ntitle: T plan\ncontract: 1\n---\n"
+HEAD = "---\ntitle: T plan\ncontract: 2\n---\n"
 
 
 class T1Golden(unittest.TestCase):
@@ -100,7 +100,7 @@ class T2Mapping(unittest.TestCase):
         self.assertIn("&lt;b&gt;hi&lt;/b&gt;", out)
 
     def test_tabs_order_from_front_matter(self):
-        page, out = build("---\ntitle: T\ncontract: 1\ntabs: questions, plan\n---\n# Plan\nx\n# Open questions\ny\n")
+        page, out = build("---\ntitle: T\ncontract: 2\ntabs: questions, plan\n---\n# Plan\nx\n# Open questions\ny\n")
         self.assertLess(out.index('id="tab-questions"'), out.index('id="tab-plan"'))
 
 
@@ -114,6 +114,19 @@ class Fuzzed(unittest.TestCase):
             build(HEAD + "# Plan\n```flow\n" + spec + "\n```\n")
         page, _ = build(HEAD + '# Plan\n```erd\n{"id":"e","tables":[{"name":"t","col":50000000,"cols":["a"]}]}\n```\n')
         self.assertTrue(page.errors)
+
+    def test_crashing_component_is_an_error_not_a_crash(self):
+        mod = render.ROUTES["files"].mod
+        for hook in ("check", "render"):
+            orig = getattr(mod, hook)
+            setattr(mod, hook, lambda *a, **k: 1 / 0)
+            try:
+                page, out = build(HEAD + "# Plan\n```files\napp.py\n- x\n```\n## After\nstill here\n")
+            finally:
+                setattr(mod, hook, orig)
+            self.assertTrue(any("component crashed: ZeroDivisionError" in e for e in page.errors), hook)
+            self.assertIn('class="callout bug"', out)
+            self.assertIn("still here", out)
 
     def test_html_block_cannot_escape_or_swallow(self):
         page, out = build(HEAD + "# Plan\n## A\ngist\n```html-block\n</div></details></section></div><textarea><iframe srcdoc=x></iframe><b>open\n```\n## B\nafter\n")
@@ -146,7 +159,7 @@ class Fuzzed(unittest.TestCase):
         self.assertLess(out.index('class="opts"'), out.index("trailing note"))
 
     def test_front_matter_placeholder_and_id_clash(self):
-        self.assertTrue(build("---\ntitle: T\ncontract: 1\nsummary: TODO(plan)\n---\n# Plan\n")[0].errors)
+        self.assertTrue(build("---\ntitle: T\ncontract: 2\nsummary: TODO(plan)\n---\n# Plan\n")[0].errors)
         e = build(HEAD + "# Plan\n## A {#q1}\nx\n# Open questions\n```question q1\ntitle: T\n```\n")[0].errors
         self.assertTrue(any("already a fold or tab id" in x for x in e))
 
@@ -181,7 +194,7 @@ class T3Lint(unittest.TestCase):
         self.assertTrue(any("before the first #" in x for x in self.errs(HEAD + "stray\n# Plan\n")))
 
     def test_tabs_mismatch(self):
-        self.assertTrue(any("tabs:" in x for x in self.errs("---\ntitle: T\ncontract: 1\ntabs: plan, testing\n---\n# Plan\n")))
+        self.assertTrue(any("tabs:" in x for x in self.errs("---\ntitle: T\ncontract: 2\ntabs: plan, testing\n---\n# Plan\n")))
 
     def test_contract_md_is_itself_valid(self):
         p = render.SKILL / "CONTRACT.md"
@@ -192,15 +205,15 @@ class T3Lint(unittest.TestCase):
         self.assertEqual(render.COMPONENTS_DOC.read_text(), render.components_md(),
                          "docs/COMPONENTS_AVAILABLE.md is stale; run render.py components --write")
 
-    def test_every_component_is_in_contract(self):
-        contract = (render.SKILL / "CONTRACT.md").read_text()
-        for kind in render.FENCES:
-            self.assertIn(f"`{kind}", contract, kind)
+    def test_every_routed_fence_is_listed(self):
+        listed = render.COMPONENTS_DOC.read_text()             # CONTRACT.md points routed fences here
+        for kind in render.ROUTES:
+            self.assertIn(f"`{kind}", listed, kind)
 
 
 FORK = ('# Plan\n```flow\n{"id": "f", "nodes": [{"id": "in", "shape": "start", "name": "In"}, {"id": "ok", "shape": "decision", "name": "Ok?"},'
         ' {"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "end", "shape": "stop", "name": "200"}, {"id": "bad", "shape": "stop", "name": "400"},'
-        ' {"id": "old", "name": "Old", "only": "before"}],'
+        ' {"id": "old", "name": "Old", "state": "removed"}],'
         ' "edges": [{"from": "in", "to": "ok"}, {"from": "ok", "to": "a"}, {"from": "ok", "to": "b"}, {"from": "ok", "to": "bad"},'
         ' {"from": "a", "to": "end"}, {"from": "b", "to": "end"}]}\n```\n# Testing\n'
         '| Test | Covers | Expect |\n|---|---|---|\n| T1 | f.bad | `400` |\n| T2 | f.via-a | 200 |\n\n## Coverage\nGist.\n\n')
@@ -216,9 +229,9 @@ class T4TestFlow(unittest.TestCase):
         d = self.tf(out)
         self.assertEqual([t["path"] for t in d["tests"]], [["in", "ok", "bad"], ["in", "ok", "a", "end"]])
         self.assertEqual(d["tests"][0]["fields"], [["Covers", "f.bad"], ["Expect", "<code>400</code>"]])
-        self.assertNotIn("old", d["nodes"])                       # before-only nodes are not on the proposed flow
+        self.assertNotIn("old", d["nodes"])                       # removed nodes are not on any test path
         self.assertIn("2 tests · 2/2 stops covered", out)
-        self.assertIn('id="f-tests-after-ah"', out)                # its own svg ids, apart from the Plan figure's
+        self.assertIn('id="f-tests-flow-ah"', out)                # its own svg ids, apart from the Plan figure's
         self.assertIn('<div class="tf-cell" data-cell="a"', out)
         self.assertIn("<strong>A</strong>", out)
         self.assertNotIn("<h3", out.split('class="testflow"')[1])  # the ### headings became cells

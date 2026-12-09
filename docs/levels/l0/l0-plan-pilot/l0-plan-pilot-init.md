@@ -1,6 +1,6 @@
 ---
 title: l0-plan-pilot init
-contract: 1
+contract: 2
 doc: init
 skill: l0/l0-plan-pilot
 status: landed

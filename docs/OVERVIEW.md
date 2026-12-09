@@ -1,6 +1,6 @@
 ---
 title: plan-pilot overview
-contract: 1
+contract: 2
 doc: overview
 summary: Four levels. L0 routes and serves, L2 sizes the change and writes plan.md, L3 renders and serves it, L1 draws the figures. Claude only ever writes markdown.
 chips: 8 skills | 4 levels | stdlib python
@@ -21,7 +21,7 @@ L0 names and serves the plan, L2 sizes it and writes `plan.md`, L3 renders and s
     { "id": "l0", "label": "L0 · orchestrate", "kind": "stage", "row": 0, "col": 0 },
     { "id": "l2", "label": "L2 · write", "kind": "stage", "row": 0, "col": 1 },
     { "id": "l3", "label": "L3 · render (locked)", "kind": "stage", "row": 0, "col": 2 },
-    { "id": "l1", "label": "L1 · draw", "kind": "stage", "row": 0, "col": 3 }
+    { "id": "l1", "label": "L1 · components", "kind": "stage", "row": 0, "col": 3 }
   ],
   "nodes": [
     { "id": "ask", "container": "l0", "shape": "start", "name": "plan this" },
@@ -33,6 +33,8 @@ L0 names and serves the plan, L2 sizes it and writes `plan.md`, L3 renders and s
     { "id": "srv", "container": "l3", "shape": "call", "name": "serve.py start" },
     { "id": "state", "container": "l3", "shape": "store", "name": "plan.state.json" },
     { "id": "serve", "container": "l3", "shape": "stop", "name": "URL to the user", "outcome": "ok" },
+    { "id": "routes", "container": "l1", "shape": "decision", "name": "route.py", "sub": "fence word → component" },
+    { "id": "comp", "container": "l1", "name": "<name>/render", "sub": "check + render + assets" },
     { "id": "flowpy", "container": "l1", "name": "flow.py / erd.py", "sub": "SVG + data-node" }
   ],
   "edges": [
@@ -41,7 +43,9 @@ L0 names and serves the plan, L2 sizes it and writes `plan.md`, L3 renders and s
     { "from": "adapter", "to": "router" },
     { "from": "router", "to": "md" },
     { "from": "md", "to": "render" },
-    { "from": "render", "to": "flowpy", "label": "flow / erd fences" },
+    { "from": "render", "to": "routes", "label": "routed fences" },
+    { "from": "routes", "to": "comp" },
+    { "from": "comp", "to": "flowpy", "label": "flow · erd · testflow" },
     { "from": "render", "to": "srv" },
     { "from": "srv", "to": "state", "label": "answers · comments" },
     { "from": "srv", "to": "serve" }
@@ -52,7 +56,7 @@ L0 names and serves the plan, L2 sizes it and writes `plan.md`, L3 renders and s
 # Files
 
 ## Repo layout {#tree .open}
-Each level is a folder; each skill folder carries its level prefix, because the folder name is the skill name.
+Each level is a folder. A skill's name is its SKILL.md `name:` (`l1/flow/draw/` is `l1-flow-svg`); other skill folders carry their level prefix too.
 
 ```text
 claude-plan-pilot/
@@ -67,8 +71,13 @@ claude-plan-pilot/
 ├── .cursor/BUGBOT.md               docs must change with the code
 ├── docs/                           this folder (contract md)
 ├── l0/l0-plan-pilot/               SKILL.md, references/editing-rules.md
-├── l1/l1-flow-svg/  l1/l1-erd-svg/ SKILL.md, scripts/, assets/, examples/
-├── l2/l2-router/          SKILL.md (render-contract: 1), references/{sections,comments,handoff}.md
+├── scripts/migrate_flow_views.py   one-shot: before/after flow specs -> one figure, contract 1 -> 2
+├── tests/test_l1_route.py          every route loads and exports its contract; COMPONENTS_AVAILABLE is current
+├── l1/route.py                     fence word -> l1/<name>/render, draw script, notes/group flags; deps()
+├── l1/flow/draw/  l1/erd/draw/     the l1-flow-svg / l1-erd-svg skills: SKILL.md, scripts/, assets/, examples/
+├── l1/<name>/render/               component.py (+ assets/) per fence: flow erd testflow files filetree
+│                                   question challenge ledger html-block
+├── l2/l2-router/          SKILL.md (render-contract: 2), references/{sections,comments,handoff}.md
 ├── l2/l2-adapter-simple-code-change/       SKILL.md, template.md
 ├── l2/l2-adapter-unplanned-large-code-write/  SKILL.md, template.md
 ├── l2/l2-adapter-pre-determined-plan-write/   SKILL.md, template.md
