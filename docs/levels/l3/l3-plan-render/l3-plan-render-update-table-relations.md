@@ -1,6 +1,6 @@
 ---
 title: table relations update
-contract: 1
+contract: 2
 doc: update
 skill: l3/l3-plan-render
 status: in-progress

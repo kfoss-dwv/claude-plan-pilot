@@ -162,6 +162,10 @@ figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width:
 .sync[data-s="warn"] { color: var(--warn); }
 .saved { font-size: 12px; color: var(--muted); min-height: 1em; }
 .cards .row:has(.by:empty):has(.saved:empty) { display: none; }
+.btn.send { align-self: flex-start; color: #fff; border-color: transparent; }
+.btn.send[data-s="unsent"] { background: var(--bug); }
+.btn.send[data-s="sent"] { background: var(--ok); }
+.btn.send:hover { border-color: transparent; filter: brightness(1.08); }
 
 /* Question + challenge cards */
 .qhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
@@ -368,3 +372,8 @@ html.pv-open { overflow: hidden; }
 .tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
 .tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-ty { color: var(--tk-ty); } .tk-key { color: var(--tk-key); }
 .tag-test { background: var(--brand-soft); color: var(--brand); }
+/* table diff cells (render.py table_diff_cells): the flow's change colours on one cell */
+td.d-new { background: var(--new-soft); color: var(--new); font-weight: 600; }
+td.d-changed { background: var(--new-soft); color: var(--new); outline: 1.5px dashed var(--new); outline-offset: -4px; }
+td.d-removed { color: var(--muted); text-decoration: line-through; }
+td.d-bug { background: var(--bug-soft); color: var(--bug); font-weight: 600; }

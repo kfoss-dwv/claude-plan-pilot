@@ -8,7 +8,8 @@
   "repository": "https://github.com/kfoss-dwv/claude-plan-pilot",
   "skills": [
     "./l0/",
-    "./l1/",
+    "./l1/flow/",
+    "./l1/erd/",
     "./l2/",
     "./l3/"
   ],

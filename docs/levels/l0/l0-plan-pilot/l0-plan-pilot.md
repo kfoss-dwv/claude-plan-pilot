@@ -1,6 +1,6 @@
 ---
 title: l0-plan-pilot
-contract: 1
+contract: 2
 doc: skill
 skill: l0/l0-plan-pilot
 status: landed

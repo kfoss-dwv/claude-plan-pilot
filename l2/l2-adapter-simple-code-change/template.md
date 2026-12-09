@@ -1,6 +1,6 @@
 ---
 title: TODO(plan) 2-4 words
-contract: 1
+contract: 2
 type: l2-adapter-simple-code-change
 eyebrow: TODO(plan) repo · TICKET · yyyy-mm-dd
 h1: TODO(plan) the problem as one sentence
@@ -20,11 +20,6 @@ TODO(plan) today's real lines
 ## 01 TODO(plan) first change {#p-01}
 TODO(plan) one or two lines.
 
-```files
-path/to/file
-- TODO(plan) one line per change
-```
-
 ```lang path/to/file:line before bug
 TODO(plan) today's lines
 ```
@@ -32,10 +27,12 @@ TODO(plan) today's lines
 TODO(plan) the same lines, changed
 ```
 
-## Verify {#p-verify}
-TODO(plan) what proves it, in one line.
+## Files {#p-files}
+TODO(plan) one line: every path the change touches.
 
-- [ ] TODO(plan) check
+```filetree TODO(plan)-repo-root
+M path/to/file — TODO(plan) what changes
+```
 
 # Open questions
 

@@ -27,7 +27,7 @@ assignment and markers. Don't hand-place SVG coordinates.
    (self-reference loop, 1:1 stacked, N:M join table, changed variant).
 3. **Render + look once:**
    ```bash
-   S=${CLAUDE_PLUGIN_ROOT}/l1/l1-erd-svg
+   S=${CLAUDE_PLUGIN_ROOT}/l1/erd/draw
    python3 $S/scripts/erd.py spec.json -o figure.html --preview preview.html
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
      --hide-scrollbars --window-size=1200,900 --screenshot=shot.png "file://$PWD/preview.html"

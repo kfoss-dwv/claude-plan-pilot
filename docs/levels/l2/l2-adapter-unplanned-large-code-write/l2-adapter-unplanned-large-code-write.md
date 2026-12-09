@@ -1,6 +1,6 @@
 ---
 title: l2-adapter-unplanned-large-code-write
-contract: 1
+contract: 2
 doc: skill
 skill: l2/l2-adapter-unplanned-large-code-write
 status: landed

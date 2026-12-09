@@ -39,7 +39,7 @@ import render  # noqa: E402
 HOME = Path(os.environ.get("CLAUDE_PLAN_PILOT_HOME", Path.home() / ".claude-plan-pilot"))
 PORTS = HOME / "ports.json"
 PORT_RANGE = range(8790, 8840)          # clear of html-plan's 8765-8784
-PAGE_FIELDS = {"answers": ("choice", "note"), "challenges": ("status", "note"),
+PAGE_FIELDS = {"answers": ("choice", "note", "sent"), "challenges": ("status", "note", "sent"),
                "comments": ("md", "node", "quote", "text", "status", "createdAt")}
 ROW_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 POLL_MS = 2500
@@ -120,6 +120,7 @@ class Site:
         self.root = target if target.is_dir() else target.parent
         self.only = None if target.is_dir() else target
         self.lock = threading.Lock()
+        self.linked = {}                            # md -> files its last build read (page.deps)
 
     def mds(self):
         if self.only:
@@ -146,10 +147,11 @@ class Site:
         return p if p.exists() else None
 
     def stale(self, md, out):
-        if not out.exists():
+        if not out.exists() or md not in self.linked:       # built once per server, so its linked files are known
             return True
         t = out.stat().st_mtime
-        deps = [md, render.ASSETS / "plan.css", render.ASSETS / "plan.js", Path(render.__file__), render.FLOW_PY, render.ERD_PY]
+        deps = [md, render.ASSETS / "plan.css", render.ASSETS / "plan.js", Path(render.__file__),
+                *render.route.deps(), *self.linked.get(md, [])]
         return any(d.exists() and d.stat().st_mtime > t for d in deps)
 
     def build(self, md):
@@ -163,6 +165,7 @@ class Site:
                     return out, [f"{md.name}: can't read it ({e})"]
                 page = render.Page(md, text)
                 text = render.build(page)
+                self.linked[md] = page.deps            # files the page read: saving one rebuilds it
                 if page.errors:
                     return out, page.errors
                 render.atomic_write(out, text)

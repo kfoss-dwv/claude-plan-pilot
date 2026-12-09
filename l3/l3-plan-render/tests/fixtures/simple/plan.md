@@ -1,6 +1,6 @@
 ---
 title: Upgrade credit fix
-contract: 1
+contract: 2
 type: l2-adapter-simple-code-change
 eyebrow: billing-svc · BILL-1534 · 2026-11-23
 h1: A promo-to-full upgrade drops the unused promo credit
@@ -30,18 +30,18 @@ func (s *Service) Upgrade(ctx context.Context, sub Subscription, to Plan) error 
   "caption": "Promo plans skip proration and carry the full credit.",
   "nodes": [
     { "id": "entry", "shape": "start", "name": "POST /upgrade" },
-    { "id": "promo", "shape": "decision", "name": "Promo plan?", "only": "after" },
-    { "id": "full", "name": "credit = full", "only": "after" },
-    { "id": "prorate", "name": "prorate(credit)", "state": { "before": "bug" } },
+    { "id": "promo", "shape": "decision", "name": "Promo plan?", "state": "new" },
+    { "id": "full", "name": "credit = full", "state": "new" },
+    { "id": "prorate", "name": "prorate(credit)", "state": "bug" },
     { "id": "change", "shape": "call", "name": "vendor.ChangePlan" },
     { "id": "done", "shape": "stop", "name": "200", "outcome": "ok" }
   ],
   "edges": [
-    { "from": "entry", "to": "prorate", "only": "before" },
-    { "from": "entry", "to": "promo", "only": "after" },
-    { "from": "promo", "to": "full", "label": "yes", "only": "after" },
-    { "from": "promo", "to": "prorate", "label": "no", "only": "after" },
-    { "from": "full", "to": "change", "only": "after" },
+    { "from": "entry", "to": "prorate", "state": "removed" },
+    { "from": "entry", "to": "promo", "state": "new" },
+    { "from": "promo", "to": "full", "label": "yes", "state": "new" },
+    { "from": "promo", "to": "prorate", "label": "no", "state": "new" },
+    { "from": "full", "to": "change", "state": "new" },
     { "from": "prorate", "to": "change" },
     { "from": "change", "to": "done" }
   ]

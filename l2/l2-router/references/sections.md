@@ -13,14 +13,18 @@ lines a skimmer can stop at.
 1. `## Context` fold: today's behaviour, the problem, the constraint; real code in a
    `before` fence; a prod error as `> [!bug]`.
 2. The diagram (`flow` for logic, endpoints, pipelines, infra; `erd` for schema). One
-   paragraph above it that reads the diagram; a `"caption"`. Before/after = one spec.
+   paragraph above it that reads the diagram; a `"caption"` that names the colours used.
+   One figure per fence: draw today's flow with the change on it (`new`, `changed`,
+   `removed`). Never a Today figure and a Proposed figure.
    A flow is the backbone the rest of the plan hangs on: give the nodes a reader would get
    stuck on a note (see Flow node notes below).
 3. A ledger fold when money, rates or dates are involved.
-4. Numbered work folds `## 01 …`, in landing order: a `files` fence, then the code
-   (a `before`/`after` pair for a change, `pseudo-<lang>` for new logic). With a flow, the
-   files go in one `## Files {#p-files}` fold after the flows, the logic lives on the flow and
-   its node notes, and a work fold holds only what no node holds (see Flow node notes).
+4. Numbered work folds `## 01 …`, in landing order: the code (a `before`/`after` pair for
+   a change, `pseudo-<lang>` for new logic). Every path the work touches goes in one
+   `## Files {#p-files}` fold: one `filetree <root>` fence, a line per file
+   (`A|M|D path — reason`, indented detail lines under it, `… dir` for "other files
+   unchanged"). With a flow, the logic lives on the flow and its node notes, and a work fold
+   holds only what no node holds (see Flow node notes). Old plans' `files` fences still render.
 5. `## Verify`: a `- [ ]` check list of what proves it works, and where.
 
 ## Flow node notes (Plan tab)
@@ -36,9 +40,10 @@ side panel, as on a test flow.
 - **Selective.** Only the nodes a reader would stop at. Most nodes need none. Never add a
   note just to give code a home: code that only restates its box is dropped.
 - **English, then code.** Two short paragraphs: what the step is and what its names mean,
-  what it reads and writes, when each exit is taken. Then the code for this node only:
-  `pseudo-<lang>`, or real code with its locator when it exists. A table (input state → exit
-  → tests) when several states fan out.
+  what it reads and writes, when each exit is taken. Then the code for this node only,
+  by its state: `new` → `pseudo-<lang>` (real code if it exists); `changed` → a
+  `before`/`after` pair; unchanged → one block of today's code with its locator, unmarked.
+  A table (input state → exit → tests, or callers) when several states fan out.
 - **Each note stands alone.** It must read without opening any other node. When the node
   uses a value another step produced, start the code with the call that produced it, then a
   comment holding an example value (a concrete row, request or response), carry that example
@@ -52,8 +57,8 @@ side panel, as on a test flow.
   A table of exits restates the stop nodes; leave it out.
 - **Say it once.** The flow and its notes hold the logic and the responses. Elsewhere on the
   Plan tab keep only what no node holds: wiring, infra/CDK, schema, rollout, cross-cutting
-  refactors. Every changed path goes in one `## Files {#p-files}` fold (a `files` fence, one
-  line per change) instead of a `files` fence per fold, so a work fold left holding only its
+  refactors. Every changed path goes in one `## Files {#p-files}` fold (a `filetree` fence,
+  one line per file) instead of a fence per fold, so a work fold left holding only its
   files is deleted. A fold whose content is all on the flow is deleted, never kept as a
   pointer. Renumber the remaining work folds `01…` in landing order. A fold may name a node
   where it needs to (`the reserveScoped note`), but no gist or line exists only to point at
@@ -62,7 +67,9 @@ side panel, as on a test flow.
   differs (a 200 that won a race is not the plain 200).
 
 Worked before/after: `examples/flow-node-notes/` beside this file (`before.md`, `after.md`,
-each renders on its own).
+each renders on its own). A whole plan on these rules (one flow with its change by state,
+notes by state, a `filetree`, a test matrix in diff cells):
+`examples/checkout-verification/plan.md`.
 
 ## Decisions (`# Decisions`, unplanned adapter only)
 The first tab (`tabs: decisions, plan`), written one question per turn before any Plan section.
@@ -86,6 +93,11 @@ open, keep the tab with one line: "Nothing open."
 Optional `flow` of what the tests cover (stages as containers, each test a node), then a
 `## Tests` fold with a table: id · covers · call/setup · expect (ids `T1…` in run order).
 End with "Not covered:" and what watches those paths instead.
+
+A matrix (cases × hosts, cases × versions) is a GFM table with diff cells: a cell starting
+`+ ` is new (blue), `~ ` changed (dashed blue), `- ` removed (grey, struck), `! ` a bug (red);
+the marker is stripped. Notes go under the table, never in cells. An `html-block` only for
+what a table can't hold, styled with classes, never `style=`.
 
 When the Plan tab has a `flow` of the endpoint, add a `## <Name> flow coverage` fold per flow
 with a `testflow <flow id>` fence: one `T20 cool` line per test that runs that flow, naming

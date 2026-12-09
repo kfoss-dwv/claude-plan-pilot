@@ -1,6 +1,6 @@
 ---
 title: l2-simple-code-change init
-contract: 1
+contract: 2
 doc: init
 skill: l2/l2-simple-code-change
 status: landed

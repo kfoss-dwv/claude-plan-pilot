@@ -5,7 +5,7 @@ description: claude-plan-pilot L3 render. Turns a contract-format plan.md into i
 
 # l3-plan-render
 
-Syntax: `CONTRACT.md` beside this file (contract 1). It is the only syntax reference;
+Syntax: `CONTRACT.md` beside this file (contract 2). It is the only syntax reference;
 write nothing it doesn't list.
 
 ```bash

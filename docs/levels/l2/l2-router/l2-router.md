@@ -1,6 +1,6 @@
 ---
 title: l2-router
-contract: 1
+contract: 2
 doc: skill
 skill: l2/l2-router
 status: landed

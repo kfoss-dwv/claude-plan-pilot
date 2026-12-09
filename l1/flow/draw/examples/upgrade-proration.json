@@ -1,0 +1,43 @@
+{
+ "id": "upgrade",
+ "title": "SubscriptionUpgrade.Execute",
+ "desc": "Proposed: out of trial, a change preview runs first. If the plan credit's proration rate is above 1 the change runs with credit full_amount, otherwise prorated as today. Both paths merge at the collection guard. The billing-period reset is the part being asked about.",
+ "nodes": [
+  {"id": "entry", "shape": "start", "name": "POST /upgrade"},
+  {"id": "load", "name": "GetActiveSubscription"},
+  {"id": "active", "shape": "decision", "name": "Active?"},
+  {"id": "no_sub", "shape": "stop", "name": "ErrNoActiveSubscription"},
+  {"id": "tier", "shape": "decision", "name": "Higher tier?"},
+  {"id": "not_higher", "shape": "stop", "name": "ErrPlanNotHigher", "sub": "400"},
+  {"id": "trial", "shape": "decision", "name": "Trialing?", "state": "new"},
+  {"id": "preview", "name": "PreviewSubscriptionChange", "sub": "same request as the change", "state": "new"},
+  {"id": "overext", "shape": "decision", "name": "Over-extended?", "sub": "credit rate > 1", "state": "new"},
+  {"id": "full", "shape": "call", "name": "ChangeSubscriptionPlanRaw", "sub": "credit = full_amount", "state": "new"},
+  {"id": "change", "shape": "call", "name": "ChangeSubscriptionPlanRaw", "sub": "timeframe=now · prorated", "state": "bug"},
+  {"id": "invalid", "shape": "stop", "name": "Fail · Proration.Invalid", "sub": "member stuck", "state": "removed"},
+  {"id": "collected", "shape": "decision", "name": "Collected?"},
+  {"id": "rollback", "shape": "stop", "name": "rollbackPlanChange"},
+  {"id": "reset", "name": "resetBillingPeriod", "sub": "next bill = now + term", "state": "focus"},
+  {"id": "ok", "shape": "stop", "name": "Upgrade.Success", "outcome": "ok"}
+ ],
+ "edges": [
+  {"from": "entry", "to": "load"},
+  {"from": "load", "to": "active"},
+  {"from": "active", "to": "tier", "label": "yes"},
+  {"from": "active", "to": "no_sub", "label": "no"},
+  {"from": "tier", "to": "change", "label": "yes", "state": "removed"},
+  {"from": "tier", "to": "trial", "label": "yes", "state": "new"},
+  {"from": "tier", "to": "not_higher", "label": "no"},
+  {"from": "trial", "to": "preview", "label": "no", "state": "new"},
+  {"from": "trial", "to": "change", "label": "yes · $0 change", "state": "new"},
+  {"from": "preview", "to": "overext", "state": "new"},
+  {"from": "overext", "to": "change", "label": "no", "state": "new"},
+  {"from": "overext", "to": "full", "label": "yes", "state": "new"},
+  {"from": "full", "to": "collected", "state": "new"},
+  {"from": "change", "to": "collected", "label": "200 but may over-credit", "state": "warn"},
+  {"from": "change", "to": "invalid", "label": "422 refundable < 0", "state": "removed"},
+  {"from": "collected", "to": "reset", "label": "yes"},
+  {"from": "collected", "to": "rollback", "label": "no"},
+  {"from": "reset", "to": "ok"}
+ ]
+}

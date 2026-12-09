@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Saved carts API</title>
-<meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
+<meta name="generator" content="claude-plan-pilot l3-plan-render, contract 2">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="33f4f4907c9b">
+<meta name="plan-build" content="ce75c4ee226e">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -375,6 +375,10 @@ figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width:
 .sync[data-s="warn"] { color: var(--warn); }
 .saved { font-size: 12px; color: var(--muted); min-height: 1em; }
 .cards .row:has(.by:empty):has(.saved:empty) { display: none; }
+.btn.send { align-self: flex-start; color: #fff; border-color: transparent; }
+.btn.send[data-s="unsent"] { background: var(--bug); }
+.btn.send[data-s="sent"] { background: var(--ok); }
+.btn.send:hover { border-color: transparent; filter: brightness(1.08); }
 
 /* Question + challenge cards */
 .qhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
@@ -581,6 +585,11 @@ html.pv-open { overflow: hidden; }
 .tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
 .tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-ty { color: var(--tk-ty); } .tk-key { color: var(--tk-key); }
 .tag-test { background: var(--brand-soft); color: var(--brand); }
+/* table diff cells (render.py table_diff_cells): the flow's change colours on one cell */
+td.d-new { background: var(--new-soft); color: var(--new); font-weight: 600; }
+td.d-changed { background: var(--new-soft); color: var(--new); outline: 1.5px dashed var(--new); outline-offset: -4px; }
+td.d-removed { color: var(--muted); text-decoration: line-through; }
+td.d-bug { background: var(--bug-soft); color: var(--bug); font-weight: 600; }
 </style>
 </head><body>
 <!-- generated from plan.md by l3-plan-render; edit the .md, not this file -->
@@ -827,8 +836,10 @@ html.pv-open { overflow: hidden; }
 <script type="application/json" id="plan-state">{}</script>
 <script id="plan-js">
 // claude-plan-pilot page runtime (l3-plan-render). Tabs + folds, then three stored parts:
-//   answers/{qid}      Q/A boxes        page writes {choice, note, source:"page", updatedAt}
-//   challenges/{cid}   Challenge cards  page writes {status, note, source:"page", updatedAt}
+//   answers/{qid}      Q/A boxes        page writes {choice, note, sent, source:"page", updatedAt}
+//   challenges/{cid}   Challenge cards  page writes {status, note, sent, source:"page", updatedAt}
+// `sent` is set by the respond button (or Enter in the note) and cleared by any later edit;
+// a waiting agent wakes on a new `sent`.
 //   comments/{id}      Comment layer    page writes {md, node, quote, text, status, createdAt}
 // Agents write the same rows (review, applied, resolution, reply) into X.state.json.
 // Baseline = the state baked in at build (#plan-state). Served by serve.py, reads poll
@@ -1003,6 +1014,24 @@ html.pv-open { overflow: hidden; }
   }
   const countFor = (card) => { const p = card.closest('.panel'); return p ? $(`.tabs [aria-controls="${p.id}"] .count`) : null; };
 
+  // Respond button: red until sent, green once Enter (or a click) hands the card back to Claude.
+  function sendButton(host, before, onSend) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn send';
+    b.addEventListener('click', onSend);
+    host.insertBefore(b, before);
+    const note = $(':scope > textarea', host);
+    if (note) note.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); onSend(); }
+    });
+    return b;
+  }
+  function paintSend(b, sent) {
+    if (!b) return;
+    b.dataset.s = has(sent) ? 'sent' : 'unsent';
+    b.textContent = has(sent) ? 'Sent to Claude' : 'Press Enter to respond';
+  }
+
   // ---------- Q/A boxes ----------
   const qCards = $$('.q[data-q]');
   const qState = {};
@@ -1019,6 +1048,7 @@ html.pv-open { overflow: hidden; }
     const stale = has(s.reviewedAt) && has(s.updatedAt) && s.updatedAt > s.reviewedAt && s.source !== 'agent';
     agentNote(card, 'review', 'Agent review', s.review, stale);
     agentNote(card, 'decided', 'Applied to plan', s.applied, false);
+    paintSend($(':scope > .send', card), s.sent);
     card.classList.toggle('done', qAnswered(id));
     const st = $('.state', card);
     if (st) st.textContent = qAnswered(id) ? 'Answered' : 'Open';
@@ -1035,17 +1065,23 @@ html.pv-open { overflow: hidden; }
     const id = card.dataset.q;
     qState[id] = { ...((baked.answers || {})[id] || {}) };
     if (qDraft[id] && (qDraft[id].updatedAt || '') > (qState[id].updatedAt || '')) Object.assign(qState[id], { choice: qDraft[id].choice, note: qDraft[id].note });
+    sendButton(card, $(':scope > .row', card), () => {
+      const sent = new Date().toISOString();
+      Object.assign(qState[id], { sent, source: 'page', agent: '', updatedAt: sent });
+      qApply(id); qLocal();
+      if (qWrite) qWrite(id, { sent }, 0); else qMsg(id, 'Kept in this browser only.');
+    });
     qApply(id);
     $$('input[type="radio"]', card).forEach((r) => r.addEventListener('change', () => {
-      Object.assign(qState[id], { choice: r.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(qState[id], { choice: r.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       qApply(id); qLocal();
-      if (qWrite) qWrite(id, { choice: r.value }, 0); else qMsg(id, 'Kept in this browser only.');
+      if (qWrite) qWrite(id, { choice: r.value, sent: '' }, 0); else qMsg(id, 'Kept in this browser only.');
     }));
     const note = $('textarea', card);
     if (note) note.addEventListener('input', () => {
-      Object.assign(qState[id], { note: note.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(qState[id], { note: note.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       qApply(id); qLocal();
-      if (qWrite) qWrite(id, { note: note.value }, 900); else qMsg(id, 'Kept in this browser only.');
+      if (qWrite) qWrite(id, { note: note.value, sent: '' }, 900); else qMsg(id, 'Kept in this browser only.');
     });
   }
   function answersText() {
@@ -1076,6 +1112,7 @@ html.pv-open { overflow: hidden; }
     const sel = $('select', card); if (sel && document.activeElement !== sel) sel.value = status;
     const note = $('textarea', card); if (note && document.activeElement !== note) note.value = s.note || '';
     byline($('.by', card), s);
+    paintSend($('.resp > .send', card), s.sent);
     agentNote($('.resp', card) || card, 'decided', 'Resolution', s.resolution, false);
     const open = cCards.filter((c) => ['open', 'discussing'].includes((cState[c.dataset.c] || {}).status || 'open')).length;
     const badge = countFor(card);
@@ -1089,18 +1126,25 @@ html.pv-open { overflow: hidden; }
     const id = card.dataset.c;
     cState[id] = { status: 'open', ...((baked.challenges || {})[id] || {}) };
     if (cDraft[id] && (cDraft[id].updatedAt || '') > (cState[id].updatedAt || '')) Object.assign(cState[id], { status: cDraft[id].status, note: cDraft[id].note });
+    const resp = $('.resp', card);
+    if (resp) sendButton(resp, $(':scope > .row', resp), () => {
+      const sent = new Date().toISOString();
+      Object.assign(cState[id], { sent, source: 'page', agent: '', updatedAt: sent });
+      cApply(id); cLocal();
+      if (cWrite) cWrite(id, { sent }, 0); else cMsg(id, 'Kept in this browser only.');
+    });
     cApply(id);
     const sel = $('select', card);
     if (sel) sel.addEventListener('change', () => {
-      Object.assign(cState[id], { status: sel.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(cState[id], { status: sel.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       cApply(id); cLocal();
-      if (cWrite) cWrite(id, { status: sel.value }, 0); else cMsg(id, 'Kept in this browser only.');
+      if (cWrite) cWrite(id, { status: sel.value, sent: '' }, 0); else cMsg(id, 'Kept in this browser only.');
     });
     const note = $('textarea', card);
     if (note) note.addEventListener('input', () => {
-      Object.assign(cState[id], { note: note.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(cState[id], { note: note.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       cApply(id); cLocal();
-      if (cWrite) cWrite(id, { note: note.value }, 900); else cMsg(id, 'Kept in this browser only.');
+      if (cWrite) cWrite(id, { note: note.value, sent: '' }, 900); else cMsg(id, 'Kept in this browser only.');
     });
   }
 
@@ -1676,9 +1720,9 @@ html.pv-open { overflow: hidden; }
     };
     if (qCards.length) qWrite = follow('answers', qCards, qState, (id) => { qApply(id); qLocal(); }, qMsg, qSync,
       db.local ? `Answers save as you type to ${db.file}. Agent edits to that file show up here.` : 'Answers save as you type.',
-      (s, v) => ({ ...s, ...v, choice: v.choice || '', note: v.note || '' }));
+      (s, v) => ({ ...s, ...v, choice: v.choice || '', note: v.note || '', sent: v.sent || '' }));
     if (cCards.length) cWrite = follow('challenges', cCards, cState, (id) => { cApply(id); cLocal(); }, cMsg, cSync,
-      db.local ? `Replies save as you type to ${db.file}.` : 'Replies save as you type.', (s, v) => ({ ...s, ...v }));
+      db.local ? `Replies save as you type to ${db.file}.` : 'Replies save as you type.', (s, v) => ({ ...s, ...v, sent: v.sent || '' }));
     const exists = new Set(Object.keys(baked.comments || {}));
     cmWrite = makeWriter(db, 'comments', exists, () => {}, false);
     db.collection('comments').onSnapshot((snap) => {

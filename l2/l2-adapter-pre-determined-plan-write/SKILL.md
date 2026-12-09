@@ -28,11 +28,12 @@ Written one section per turn, in this order (l2-router, Section writing).
    Flow node notes).
 3. `## Schema {#p-schema}` with an `erd` spec when the work adds or changes a table
    (load **l1-erd-svg**).
-4. `## 01 …` work folds in landing order: gist, `files`, then `pseudo-<lang>` fences: the
+4. `## 01 …` work folds in landing order: gist, then `pseudo-<lang>` fences: the
    real language cut down to the lines that carry the decision (no imports, logging or
    error plumbing unless that is the point). Real code only where it already exists.
    Logic and responses the flow and its node notes hold are not repeated. Files go in one
-   `## Files {#p-files}` fold after the flows; a fold left with nothing else is dropped and
+   `## Files {#p-files}` fold after the flows, as one `filetree` fence
+   (`A|M|D path — reason`); a fold left with nothing else is dropped and
    the rest renumbered (`references/sections.md`, Say it once).
 5. `## Verify {#p-verify}`: `- [ ]` checks.
 
@@ -45,10 +46,6 @@ tab's flow; l2-router `references/sections.md`), `challenges`.
 ````markdown
 ## 02 Restore handler {#p-02}
 Re-price every line before it becomes the live cart.
-```files
-services/shop/cart/saved.go
-- `Restore(ctx, savedID)`: re-price, drop missing SKUs, write the live cart.
-```
 ```pseudo-go services/shop/cart/saved.go
 func Restore(ctx, savedID) (Cart, error) {
 	saved := db.Get(savedID)            // 404 when missing or expired

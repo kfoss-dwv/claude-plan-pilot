@@ -12,7 +12,7 @@ needs minimal front matter, because every doc there must pass `render.py check`:
 ```markdown
 ---
 title: <plan> handoff
-contract: 1
+contract: 2
 doc: update
 skill: lN/<skill>
 status: planned

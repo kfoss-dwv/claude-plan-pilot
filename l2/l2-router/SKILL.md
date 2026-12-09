@@ -5,9 +5,9 @@ description: claude-plan-pilot L2 router. Surveys the code, sizes the change and
 
 # l2-router
 
-render-contract: 1
+render-contract: 2
 
-You write one file, `plan.md`, in the contract-1 syntax of l3-plan-render:
+You write one file, `plan.md`, in the contract-2 syntax of l3-plan-render:
 `${CLAUDE_PLUGIN_ROOT}/l3/l3-plan-render/CONTRACT.md` (read it once per session; it is short).
 Never write HTML, never preview figures on their own; `render.py` draws and checks them.
 l0-plan-pilot hands you a named plan folder that is already served.
@@ -26,7 +26,7 @@ l0-plan-pilot hands you a named plan folder that is already served.
 
    e.g. *"unplanned-large-code-write → shop/saved-carts (≈ 6 files). Question 1 is on the page."*
 3. **Write `plan.md`** following the adapter's recipe and `references/sections.md`. Front
-   matter: `title`, `contract: 1`, `type` (the adapter), `eyebrow`, `h1`, `summary`,
+   matter: `title`, `contract: 2`, `type` (the adapter), `eyebrow`, `h1`, `summary`,
    `chips`, `tabs`. Every tab beyond Plan (and Decisions for unplanned) is opt-in: add
    `questions`, `testing`, `challenges` only when the user asks.
 4. **Check:** `python3 ${CLAUDE_PLUGIN_ROOT}/l3/l3-plan-render/scripts/render.py check DIR/plan.md`.

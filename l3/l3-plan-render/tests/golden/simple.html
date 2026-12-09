@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Upgrade credit fix</title>
-<meta name="generator" content="claude-plan-pilot l3-plan-render, contract 1">
+<meta name="generator" content="claude-plan-pilot l3-plan-render, contract 2">
 <meta name="plan-md" content="plan.md">
-<meta name="plan-build" content="9ef8613a86ea">
+<meta name="plan-build" content="c94236f1a2f1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="flow-css">
 /* flow-svg — styles for diagrams emitted by scripts/flow.py.
@@ -287,6 +287,10 @@ figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width:
 .sync[data-s="warn"] { color: var(--warn); }
 .saved { font-size: 12px; color: var(--muted); min-height: 1em; }
 .cards .row:has(.by:empty):has(.saved:empty) { display: none; }
+.btn.send { align-self: flex-start; color: #fff; border-color: transparent; }
+.btn.send[data-s="unsent"] { background: var(--bug); }
+.btn.send[data-s="sent"] { background: var(--ok); }
+.btn.send:hover { border-color: transparent; filter: brightness(1.08); }
 
 /* Question + challenge cards */
 .qhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
@@ -493,6 +497,11 @@ html.pv-open { overflow: hidden; }
 .tk-kw { color: var(--tk-kw); } .tk-str { color: var(--tk-str); } .tk-com { color: var(--tk-com); font-style: italic; }
 .tk-num { color: var(--tk-num); } .tk-fn { color: var(--tk-fn); } .tk-ty { color: var(--tk-ty); } .tk-key { color: var(--tk-key); }
 .tag-test { background: var(--brand-soft); color: var(--brand); }
+/* table diff cells (render.py table_diff_cells): the flow's change colours on one cell */
+td.d-new { background: var(--new-soft); color: var(--new); font-weight: 600; }
+td.d-changed { background: var(--new-soft); color: var(--new); outline: 1.5px dashed var(--new); outline-offset: -4px; }
+td.d-removed { color: var(--muted); text-decoration: line-through; }
+td.d-bug { background: var(--bug-soft); color: var(--bug); font-weight: 600; }
 </style>
 </head><body>
 <!-- generated from plan.md by l3-plan-render; edit the .md, not this file -->
@@ -512,60 +521,22 @@ html.pv-open { overflow: hidden; }
 <div class="code-block bug" data-md="19-24"><div class="loc">services/billing/upgrade.go:212</div><pre><code class="language-go"><span class="ln" data-md="20-20"><span class="tk-kw">func</span> (s *<span class="tk-ty">Service</span>) <span class="tk-fn">Upgrade</span>(ctx context.<span class="tk-ty">Context</span>, sub <span class="tk-ty">Subscription</span>, to <span class="tk-ty">Plan</span>) <span class="tk-ty">error</span> {</span><span class="ln" data-md="21-21">	credit := <span class="tk-fn">prorate</span>(sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">Price</span>, sub.<span class="tk-fn">DaysLeft</span>(), sub.<span class="tk-ty">Plan</span>.<span class="tk-ty">TermDays</span>)</span><span class="ln" data-md="22-22">	<span class="tk-kw">return</span> s.vendor.<span class="tk-fn">ChangePlan</span>(ctx, sub.<span class="tk-ty">ID</span>, to.<span class="tk-ty">Code</span>, credit)</span><span class="ln" data-md="23-23">}</span></code></pre></div>
 <div class="fig fig-flow" data-md="26-49">
 <figure class="flow-figure">
-<figcaption class="flow-cap">Today</figcaption>
 <div class="flow-scroll">
-<svg class="flow flow-main" viewBox="-6 -6 220 344" style="min-width:165px;max-width:242px" role="img" aria-labelledby="upgrade-before-title upgrade-before-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="upgrade-before-title">Upgrade · Today</title>
-<desc id="upgrade-before-desc"></desc>
+<svg class="flow flow-main" viewBox="-6 -6 436 452" style="min-width:327px;max-width:480px" role="img" aria-labelledby="upgrade-flow-title upgrade-flow-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="upgrade-flow-title">Upgrade</title>
+<desc id="upgrade-flow-desc"></desc>
 <defs>
-<marker id="upgrade-before-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+<marker id="upgrade-flow-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+<marker id="upgrade-flow-ah-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah ah-new" d="M0 0L10 5L0 10z"/></marker>
+<marker id="upgrade-flow-ah-removed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah ah-removed" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<path class="ed" data-edge="entry&gt;prorate" data-md="40-40" d="M104 52 V104" marker-end="url(#upgrade-before-ah)"/>
-<path class="ed" data-edge="prorate&gt;change" data-md="45-45" d="M104 140 V192" marker-end="url(#upgrade-before-ah)"/>
-<path class="ed" data-edge="change&gt;done" data-md="46-46" d="M104 228 V280" marker-end="url(#upgrade-before-ah)"/>
-<g class="nd nd-start" data-node="entry" data-md="32-32">
-<rect class="nd-shape" x="36" y="16" width="136" height="36" rx="18"/>
-<text class="nd-name" x="104" y="38" text-anchor="middle">POST /upgrade</text>
-</g>
-<g class="nd nd-action st-bug" data-node="prorate" data-md="35-35">
-<rect class="nd-shape" x="16" y="104" width="176" height="36" rx="4"/>
-<text class="nd-name" x="104" y="126" text-anchor="middle">prorate(credit)</text>
-</g>
-<g class="nd nd-call" data-node="change" data-md="36-36">
-<rect class="nd-shape" x="16" y="192" width="176" height="36" rx="4"/><line class="nd-bar" x1="24" y1="192" x2="24" y2="228"/><line class="nd-bar" x1="184" y1="192" x2="184" y2="228"/>
-<text class="nd-name" x="104" y="214" text-anchor="middle">vendor.ChangePlan</text>
-</g>
-<g class="nd nd-stop oc-ok" data-node="done" data-md="37-37">
-<polygon class="nd-shape" points="70,280 138,280 152,298 138,316 70,316 56,298"/>
-<text class="nd-name" x="104" y="302" text-anchor="middle">200</text>
-</g>
-</svg>
-</div>
-<ul class="flow-legend">
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><rect class="nd-shape" x="1" y="2" width="28" height="14" rx="7"/></svg>entry</li>
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><rect class="nd-shape" x="1" y="2" width="28" height="14" rx="4"/></svg>action</li>
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><rect class="nd-shape" x="1" y="2" width="28" height="14" rx="4"/><line class="nd-bar" x1="9" y1="2" x2="9" y2="16"/><line class="nd-bar" x1="21" y1="2" x2="21" y2="16"/></svg>call into another component</li>
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><polygon class="nd-shape" points="15,2 15,2 29,9 15,16 15,16 1,9"/></svg>stop / return / error</li>
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed ed-bug" d="M0 9 H12"/><g class="nd st-bug"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>where the bug fires</li>
-<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed" d="M0 9 H12"/><g class="nd oc-ok"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>success</li>
-</ul>
-</figure>
-<figure class="flow-figure">
-<figcaption class="flow-cap">Proposed</figcaption>
-<div class="flow-scroll">
-<svg class="flow flow-main" viewBox="-6 -6 436 452" style="min-width:327px;max-width:480px" role="img" aria-labelledby="upgrade-after-title upgrade-after-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="upgrade-after-title">Upgrade · Proposed</title>
-<desc id="upgrade-after-desc"></desc>
-<defs>
-<marker id="upgrade-after-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
-<marker id="upgrade-after-ah-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah ah-new" d="M0 0L10 5L0 10z"/></marker>
-</defs>
-<path class="ed ed-new" data-edge="entry&gt;promo" data-md="41-41" d="M104 52 V104" marker-end="url(#upgrade-after-ah-new)"/>
-<path class="ed ed-new" data-edge="promo&gt;full" data-md="42-42" d="M104 160 V212" marker-end="url(#upgrade-after-ah-new)"/>
-<path class="ed ed-new" data-edge="promo&gt;prorate" data-md="43-43" d="M176 132 H320 V212" marker-end="url(#upgrade-after-ah-new)"/>
-<path class="ed ed-new" data-edge="full&gt;change" data-md="44-44" d="M104 248 V300" marker-end="url(#upgrade-after-ah-new)"/>
-<path class="ed" data-edge="prorate&gt;change" data-md="45-45" d="M320 248 V274 H104 V300" marker-end="url(#upgrade-after-ah)"/>
-<path class="ed" data-edge="change&gt;done" data-md="46-46" d="M104 336 V388" marker-end="url(#upgrade-after-ah)"/>
+<path class="ed ed-removed" data-edge="entry&gt;prorate" data-md="40-40" d="M172 34 H320 V212" marker-end="url(#upgrade-flow-ah-removed)"/>
+<path class="ed ed-new" data-edge="entry&gt;promo" data-md="41-41" d="M104 52 V104" marker-end="url(#upgrade-flow-ah-new)"/>
+<path class="ed ed-new" data-edge="promo&gt;full" data-md="42-42" d="M104 160 V212" marker-end="url(#upgrade-flow-ah-new)"/>
+<path class="ed ed-new" data-edge="promo&gt;prorate" data-md="43-43" d="M176 132 H320 V212" marker-end="url(#upgrade-flow-ah-new)"/>
+<path class="ed ed-new" data-edge="full&gt;change" data-md="44-44" d="M104 248 V300" marker-end="url(#upgrade-flow-ah-new)"/>
+<path class="ed" data-edge="prorate&gt;change" data-md="45-45" d="M320 248 V274 H104 V300" marker-end="url(#upgrade-flow-ah)"/>
+<path class="ed" data-edge="change&gt;done" data-md="46-46" d="M104 336 V388" marker-end="url(#upgrade-flow-ah)"/>
 <g class="nd nd-start" data-node="entry" data-md="32-32">
 <rect class="nd-shape" x="36" y="16" width="136" height="36" rx="18"/>
 <text class="nd-name" x="104" y="38" text-anchor="middle">POST /upgrade</text>
@@ -578,7 +549,7 @@ html.pv-open { overflow: hidden; }
 <rect class="nd-shape" x="16" y="212" width="176" height="36" rx="4"/>
 <text class="nd-name" x="104" y="234" text-anchor="middle">credit = full</text>
 </g>
-<g class="nd nd-action" data-node="prorate" data-md="35-35">
+<g class="nd nd-action st-bug" data-node="prorate" data-md="35-35">
 <rect class="nd-shape" x="232" y="212" width="176" height="36" rx="4"/>
 <text class="nd-name" x="320" y="234" text-anchor="middle">prorate(credit)</text>
 </g>
@@ -600,7 +571,9 @@ html.pv-open { overflow: hidden; }
 <li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><polygon class="nd-shape" points="15,1 25,9 15,17 5,9"/></svg>decision</li>
 <li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><rect class="nd-shape" x="1" y="2" width="28" height="14" rx="4"/><line class="nd-bar" x1="9" y1="2" x2="9" y2="16"/><line class="nd-bar" x1="21" y1="2" x2="21" y2="16"/></svg>call into another component</li>
 <li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><polygon class="nd-shape" points="15,2 15,2 29,9 15,16 15,16 1,9"/></svg>stop / return / error</li>
+<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed ed-bug" d="M0 9 H12"/><g class="nd st-bug"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>where the bug fires</li>
 <li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed ed-new" d="M0 9 H12"/><g class="nd st-new"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>new / proposed</li>
+<li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed ed-removed" d="M0 9 H12"/><g class="nd st-removed"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>removed</li>
 <li><svg class="flow flow-key" viewBox="0 0 30 18" aria-hidden="true"><path class="ed" d="M0 9 H12"/><g class="nd oc-ok"><rect class="nd-shape" x="15" y="3" width="12" height="12" rx="2"/></g></svg>success</li>
 </ul>
 </figure>
@@ -646,8 +619,10 @@ html.pv-open { overflow: hidden; }
 <script type="application/json" id="plan-state">{}</script>
 <script id="plan-js">
 // claude-plan-pilot page runtime (l3-plan-render). Tabs + folds, then three stored parts:
-//   answers/{qid}      Q/A boxes        page writes {choice, note, source:"page", updatedAt}
-//   challenges/{cid}   Challenge cards  page writes {status, note, source:"page", updatedAt}
+//   answers/{qid}      Q/A boxes        page writes {choice, note, sent, source:"page", updatedAt}
+//   challenges/{cid}   Challenge cards  page writes {status, note, sent, source:"page", updatedAt}
+// `sent` is set by the respond button (or Enter in the note) and cleared by any later edit;
+// a waiting agent wakes on a new `sent`.
 //   comments/{id}      Comment layer    page writes {md, node, quote, text, status, createdAt}
 // Agents write the same rows (review, applied, resolution, reply) into X.state.json.
 // Baseline = the state baked in at build (#plan-state). Served by serve.py, reads poll
@@ -822,6 +797,24 @@ html.pv-open { overflow: hidden; }
   }
   const countFor = (card) => { const p = card.closest('.panel'); return p ? $(`.tabs [aria-controls="${p.id}"] .count`) : null; };
 
+  // Respond button: red until sent, green once Enter (or a click) hands the card back to Claude.
+  function sendButton(host, before, onSend) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn send';
+    b.addEventListener('click', onSend);
+    host.insertBefore(b, before);
+    const note = $(':scope > textarea', host);
+    if (note) note.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); onSend(); }
+    });
+    return b;
+  }
+  function paintSend(b, sent) {
+    if (!b) return;
+    b.dataset.s = has(sent) ? 'sent' : 'unsent';
+    b.textContent = has(sent) ? 'Sent to Claude' : 'Press Enter to respond';
+  }
+
   // ---------- Q/A boxes ----------
   const qCards = $$('.q[data-q]');
   const qState = {};
@@ -838,6 +831,7 @@ html.pv-open { overflow: hidden; }
     const stale = has(s.reviewedAt) && has(s.updatedAt) && s.updatedAt > s.reviewedAt && s.source !== 'agent';
     agentNote(card, 'review', 'Agent review', s.review, stale);
     agentNote(card, 'decided', 'Applied to plan', s.applied, false);
+    paintSend($(':scope > .send', card), s.sent);
     card.classList.toggle('done', qAnswered(id));
     const st = $('.state', card);
     if (st) st.textContent = qAnswered(id) ? 'Answered' : 'Open';
@@ -854,17 +848,23 @@ html.pv-open { overflow: hidden; }
     const id = card.dataset.q;
     qState[id] = { ...((baked.answers || {})[id] || {}) };
     if (qDraft[id] && (qDraft[id].updatedAt || '') > (qState[id].updatedAt || '')) Object.assign(qState[id], { choice: qDraft[id].choice, note: qDraft[id].note });
+    sendButton(card, $(':scope > .row', card), () => {
+      const sent = new Date().toISOString();
+      Object.assign(qState[id], { sent, source: 'page', agent: '', updatedAt: sent });
+      qApply(id); qLocal();
+      if (qWrite) qWrite(id, { sent }, 0); else qMsg(id, 'Kept in this browser only.');
+    });
     qApply(id);
     $$('input[type="radio"]', card).forEach((r) => r.addEventListener('change', () => {
-      Object.assign(qState[id], { choice: r.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(qState[id], { choice: r.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       qApply(id); qLocal();
-      if (qWrite) qWrite(id, { choice: r.value }, 0); else qMsg(id, 'Kept in this browser only.');
+      if (qWrite) qWrite(id, { choice: r.value, sent: '' }, 0); else qMsg(id, 'Kept in this browser only.');
     }));
     const note = $('textarea', card);
     if (note) note.addEventListener('input', () => {
-      Object.assign(qState[id], { note: note.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(qState[id], { note: note.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       qApply(id); qLocal();
-      if (qWrite) qWrite(id, { note: note.value }, 900); else qMsg(id, 'Kept in this browser only.');
+      if (qWrite) qWrite(id, { note: note.value, sent: '' }, 900); else qMsg(id, 'Kept in this browser only.');
     });
   }
   function answersText() {
@@ -895,6 +895,7 @@ html.pv-open { overflow: hidden; }
     const sel = $('select', card); if (sel && document.activeElement !== sel) sel.value = status;
     const note = $('textarea', card); if (note && document.activeElement !== note) note.value = s.note || '';
     byline($('.by', card), s);
+    paintSend($('.resp > .send', card), s.sent);
     agentNote($('.resp', card) || card, 'decided', 'Resolution', s.resolution, false);
     const open = cCards.filter((c) => ['open', 'discussing'].includes((cState[c.dataset.c] || {}).status || 'open')).length;
     const badge = countFor(card);
@@ -908,18 +909,25 @@ html.pv-open { overflow: hidden; }
     const id = card.dataset.c;
     cState[id] = { status: 'open', ...((baked.challenges || {})[id] || {}) };
     if (cDraft[id] && (cDraft[id].updatedAt || '') > (cState[id].updatedAt || '')) Object.assign(cState[id], { status: cDraft[id].status, note: cDraft[id].note });
+    const resp = $('.resp', card);
+    if (resp) sendButton(resp, $(':scope > .row', resp), () => {
+      const sent = new Date().toISOString();
+      Object.assign(cState[id], { sent, source: 'page', agent: '', updatedAt: sent });
+      cApply(id); cLocal();
+      if (cWrite) cWrite(id, { sent }, 0); else cMsg(id, 'Kept in this browser only.');
+    });
     cApply(id);
     const sel = $('select', card);
     if (sel) sel.addEventListener('change', () => {
-      Object.assign(cState[id], { status: sel.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(cState[id], { status: sel.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       cApply(id); cLocal();
-      if (cWrite) cWrite(id, { status: sel.value }, 0); else cMsg(id, 'Kept in this browser only.');
+      if (cWrite) cWrite(id, { status: sel.value, sent: '' }, 0); else cMsg(id, 'Kept in this browser only.');
     });
     const note = $('textarea', card);
     if (note) note.addEventListener('input', () => {
-      Object.assign(cState[id], { note: note.value, source: 'page', agent: '', updatedAt: new Date().toISOString() });
+      Object.assign(cState[id], { note: note.value, sent: '', source: 'page', agent: '', updatedAt: new Date().toISOString() });
       cApply(id); cLocal();
-      if (cWrite) cWrite(id, { note: note.value }, 900); else cMsg(id, 'Kept in this browser only.');
+      if (cWrite) cWrite(id, { note: note.value, sent: '' }, 900); else cMsg(id, 'Kept in this browser only.');
     });
   }
 
@@ -1495,9 +1503,9 @@ html.pv-open { overflow: hidden; }
     };
     if (qCards.length) qWrite = follow('answers', qCards, qState, (id) => { qApply(id); qLocal(); }, qMsg, qSync,
       db.local ? `Answers save as you type to ${db.file}. Agent edits to that file show up here.` : 'Answers save as you type.',
-      (s, v) => ({ ...s, ...v, choice: v.choice || '', note: v.note || '' }));
+      (s, v) => ({ ...s, ...v, choice: v.choice || '', note: v.note || '', sent: v.sent || '' }));
     if (cCards.length) cWrite = follow('challenges', cCards, cState, (id) => { cApply(id); cLocal(); }, cMsg, cSync,
-      db.local ? `Replies save as you type to ${db.file}.` : 'Replies save as you type.', (s, v) => ({ ...s, ...v }));
+      db.local ? `Replies save as you type to ${db.file}.` : 'Replies save as you type.', (s, v) => ({ ...s, ...v, sent: v.sent || '' }));
     const exists = new Set(Object.keys(baked.comments || {}));
     cmWrite = makeWriter(db, 'comments', exists, () => {}, false);
     db.collection('comments').onSnapshot((snap) => {
