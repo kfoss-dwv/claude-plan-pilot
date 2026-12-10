@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+"""Manage and browse plan-pilot pages from a plain terminal.
+
+Sits on serve.py's server registry (~/.claude-plan-pilot/ports.json, $CLAUDE_PLAN_PILOT_HOME
+overrides). Plans live at <plans_root>/<feature>/<plan>/plan.md (older ones at
+<feature>/plan-pilot/<plan>); plans_root comes from the plugin's config in
+~/.claude/settings.json and defaults to ~/github/claude-plans. Stdlib only.
+"""
+import argparse
+import contextlib
+import curses
+import io
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import quote
+
+# serve.py's vendored markdown_it needs 3.10; without this, system Python 3.9 dies in a traceback that never names the version
+if sys.version_info < (3, 10):
+    sys.exit(f"plan-pilot: needs Python 3.10+, found {sys.version.split()[0]} at {sys.executable}; "
+             "put a newer python3 first on PATH")
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "l3/l3-plan-render/scripts"))
+from serve import PORT_RANGE, registry, cmd_start  # noqa: E402
+
+PLUGIN = "claude-plan-pilot@claude-plan-pilot"
+BROWSERS = {"chrome": "Google Chrome", "safari": "Safari", "firefox": "Firefox", "arc": "Arc", "edge": "Microsoft Edge"}
+UNITS = {"d": 86400, "h": 3600, "m": 60}
+LAUNCHER = """#!/bin/sh
+root=$(python3 -c 'import json,os; d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))); print(d["plugins"]["claude-plan-pilot@claude-plan-pilot"][0]["installPath"])')
+# root = ~/.claude/plugins/cache/claude-plan-pilot/claude-plan-pilot/0.5.0
+exec "$root/bin/plan-pilot" "$@"
+"""
+
+
+def die(msg):
+    sys.exit(f"plan-pilot: {msg}")
+
+
+def plans_root():
+    try:
+        d = json.loads((Path.home() / ".claude/settings.json").read_text())
+        root = d["pluginConfigs"][PLUGIN]["options"]["plans_root"]
+    except (OSError, ValueError, KeyError, TypeError):
+        root = "~/github/claude-plans"
+    return Path(root).expanduser().resolve()
+
+
+def plan_dir(arg):
+    p = Path(arg).expanduser()
+    if p.exists():
+        return p.resolve()
+    if p.is_absolute() or arg.startswith((".", "~")):
+        die(f"{p} not found")
+    root = plans_root()
+    if "/" in arg:
+        for d in (root / arg, root / p.parent / "plan-pilot" / p.name):      # older layout: <feature>/plan-pilot/<plan>
+            if d.exists():
+                return d.resolve()
+        die(f"no plan at {root / arg}")
+    hits = sorted(h.parent for h in root.rglob("plan.md") if h.parent.name == arg and visible(h, root))
+    if len(hits) != 1:
+        die(f"{len(hits)} plans named {arg}" + (": " + ", ".join(map(str, hits)) if hits else f" under {root}"))
+    return hits[0]
+
+
+def label(plan, root):
+    """(feature, name) for a registered plan path; outside plans_root it's ('other', last two folders)."""
+    p = Path(plan)
+    try:
+        rel = p.relative_to(root)
+    except ValueError:
+        return "other", "/".join(p.parts[-2:])
+    return (rel.parts[0], p.name) if rel.parts else ("other", p.name)
+
+
+def age_seconds(started, now=None):
+    try:
+        t = datetime.fromisoformat(started.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    t = t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    return ((now or datetime.now(timezone.utc)) - t).total_seconds()
+
+
+def age(started, now=None):
+    s = age_seconds(started, now)
+    if s is None:
+        return "?"
+    for u, n in UNITS.items():
+        if s >= n or u == "m":
+            return f"{int(max(s, 0) // n)}{u}"
+
+
+def duration(s):
+    m = re.fullmatch(r"(\d+)([dhm])", s.strip())
+    if not m:
+        raise argparse.ArgumentTypeError(f"{s!r}: use a number + d, h or m, e.g. 3d, 2h, 25m")
+    return int(m[1]) * UNITS[m[2]]
+
+
+def tilde(p):
+    home = str(Path.home().resolve())         # registry paths are resolved
+    return "~" + p[len(home):] if p == home or p.startswith(home + "/") else p
+
+
+def live():
+    with registry() as box:
+        return dict(box["reg"])
+
+
+def ls_lines(reg, root, now=None):
+    groups = {}
+    for p, r in reg.items():
+        feat, name = label(r["plan"], root)
+        groups.setdefault(feat, []).append([p, name, age(r.get("started"), now), f"http://127.0.0.1:{p}/", tilde(r["plan"])])
+    head = ["ID", "NAME", "AGE", "URL", "PATH"]
+    rows = [head] + [row for g in groups.values() for row in g]
+    w = [max(len(row[i]) for row in rows) for i in range(4)]
+    fmt = lambda row: "  " + "  ".join(c.ljust(w[i]) for i, c in enumerate(row[:4])) + "  " + row[4]
+    out = []
+    for n, feat in enumerate(sorted(groups, key=lambda f: (f == "other", f))):     # `other` always last
+        out += [feat] + ([fmt(head)] if n == 0 else []) + [fmt(row) for row in sorted(groups[feat], key=lambda row: int(row[0]))]
+    return out
+
+
+def default_browser(name=None):
+    return name or os.environ.get("PLAN_PILOT_BROWSER") or "chrome"
+
+
+def browser_app(name=None):
+    name = default_browser(name)
+    return BROWSERS.get(name.lower(), name)
+
+
+def launch(url, browser=None):
+    """'' on success, else open's error."""
+    app = browser_app(browser)
+    r = subprocess.run(["open", "-a", app, url], capture_output=True, text=True)
+    return "" if r.returncode == 0 else (r.stderr.strip() or f"open -a {app} failed")
+
+
+def start(d):
+    """serve.py start DIR, its output captured so it can't scribble on the curses screen. -> (output, url)."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cmd_start(argparse.Namespace(target=str(d), port=0, foreground=False, child=None, verbose=False))
+    out = buf.getvalue().strip()
+    return out, out.split()[-1]
+
+
+def stop(port, rec, root, cur):
+    """SIGTERM one registry row. cur is a fresh live(): the port must still map to rec's pid, and that pid
+    must still be a serve.py server (macOS reuses pids). -> (msg, stopped)."""
+    if (cur.get(port) or {}).get("pid") != rec["pid"]:
+        return f"skip {port}: no longer the server listed", False
+    cmd = subprocess.run(["ps", "-p", str(rec["pid"]), "-o", "command="], capture_output=True, text=True).stdout
+    if "l3-plan-render/scripts/serve.py" not in cmd or " start " not in cmd:
+        return f"skip {port}: not a plan server", False
+    try:
+        os.kill(int(rec["pid"]), signal.SIGTERM)
+    except OSError:
+        pass
+    return f"stopped {port} {label(rec['plan'], root)[1]}", True
+
+
+def wait_gone(ports):
+    for _ in range(40):
+        if not any(p in live() for p in ports):
+            return
+        time.sleep(0.05)
+
+
+# ---------- browse (non-UI parts) ----------
+
+def visible(p, base):
+    return not any(part.startswith((".", "node_modules")) for part in p.relative_to(base).parts)
+
+
+def plans(feature):
+    hits = list(feature.glob("*/plan.md")) + list(feature.glob("plan-pilot/*/plan.md"))
+    return sorted((str(p.parent.relative_to(feature)), p.parent) for p in hits if visible(p, feature))
+
+
+def features(root):
+    return [(d.name, d) for d in sorted(root.iterdir()) if d.is_dir() and visible(d, root) and plans(d)] if root.is_dir() else []
+
+
+def pages(plan):
+    mds = [p for p in plan.rglob("*.md") if visible(p, plan)]
+    rows = [(str(p.relative_to(plan).with_suffix("")).removesuffix("plan") + "index" if p.name == "plan.md"
+             else str(p.relative_to(plan).with_suffix("")), p) for p in mds]
+    return sorted(rows, key=lambda r: (r[0] != "index", r[0]))
+
+
+def page_url(md, plan):
+    rel = md.relative_to(plan)
+    if rel.name == "plan.md":
+        return "" if rel.parent == Path(".") else quote(f"{rel.parent}/")
+    return quote(str(rel.with_suffix(".html")))
+
+
+def entries(root, stack):
+    return [features, plans, pages][len(stack)](stack[-1] if stack else root)
+
+
+def serving(reg, path):
+    """(port, row) of the live server for path, or None. Resolved, since the registry holds resolved dirs."""
+    key = str(path.resolve())
+    return next(((p, r) for p, r in reg.items() if r["plan"] == key), None)
+
+
+def filtered(rows, q):
+    return [r for r in rows if q.lower() in r[0].lower()]
+
+
+def picker_rows(default):
+    """Picker names and the preselected index; a default that isn't a short name gets its own row."""
+    names = list(BROWSERS) + ([] if default.lower() in BROWSERS else [default])
+    return names, names.index(default.lower() if default.lower() in BROWSERS else default)
+
+
+# ---------- browse (curses) ----------
+
+def picker(scr, default):
+    names, i = picker_rows(default)
+    h, w = scr.getmaxyx()
+    win = curses.newwin(len(names) + 2, max(24, max(map(len, names)) + 6), max(0, h // 2 - 4), max(0, w // 2 - 12))
+    win.keypad(True)
+    while True:
+        win.erase()
+        win.box()
+        win.addstr(0, 2, " open in ")
+        for n, name in enumerate(names):
+            win.addstr(n + 1, 2, f" {name:<18}", curses.A_REVERSE if n == i else 0)
+        win.refresh()
+        k = win.getch()
+        if k == curses.KEY_UP:
+            i = (i - 1) % len(names)
+        elif k == curses.KEY_DOWN:
+            i = (i + 1) % len(names)
+        elif k in (10, 13, curses.KEY_ENTER):
+            return names[i]
+        elif k == 27:
+            return None
+
+
+def tui(scr, root, browser):
+    curses.curs_set(0)
+    scr.keypad(True)
+    stack, cursors, q, msg, i = [], [], "", "", 0
+    while True:
+        reg = live()
+        rows = filtered(entries(root, stack), q)
+        i = max(0, min(i, len(rows) - 1))
+        h, w = scr.getmaxyx()
+        body = max(0, h - 3)
+        top = max(0, i - body + 1)
+        scr.erase()
+        put = lambda y, s, attr=0: scr.addnstr(y, 0, s, max(0, w - 1), attr)
+        put(0, tilde(str(stack[-1] if stack else root)) + (f"   filter: {q}" if q else ""), curses.A_BOLD)
+        for n, (name, path) in enumerate(rows[top:top + body]):
+            hit = serving(reg, path) if len(stack) == 1 else None
+            put(n + 1, f"  {name:<40} {'● ' + hit[0] if hit else ''}", curses.A_REVERSE if top + n == i else 0)
+        if not rows and body:
+            put(1, "  (nothing here)" if not q else "  (no match)")
+        put(h - 1, msg or "↑↓ move  → in  ← out  o open  k kill  / filter  q quit", curses.A_DIM)
+        scr.refresh()
+        msg, k = "", scr.getch()
+        sel = rows[i] if rows else None
+        if k in (ord("q"), ord("Q")):
+            return
+        elif k == curses.KEY_UP:
+            i -= 1
+        elif k == curses.KEY_DOWN:
+            i += 1
+        elif k in (curses.KEY_RIGHT, 10, 13, curses.KEY_ENTER) and sel and len(stack) < 2:
+            stack.append(sel[1])
+            cursors.append(i)
+            i, q = 0, ""
+        elif k == curses.KEY_LEFT and stack:
+            stack.pop()
+            i, q = cursors.pop(), ""
+        elif k == ord("/"):
+            text = ""
+            curses.curs_set(1)
+            while True:                                 # Enter applies (empty clears), Esc keeps the old filter
+                put(h - 1, "/" + text + " " * w)
+                scr.move(h - 1, min(len(text) + 1, max(0, w - 2)))
+                c = scr.get_wch()
+                if c in ("\n", "\r", curses.KEY_ENTER):
+                    q, i = text.strip(), 0
+                    break
+                if c == "\x1b":
+                    break
+                if c in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+                    text = text[:-1]
+                elif isinstance(c, str) and c.isprintable():
+                    text += c
+            curses.curs_set(0)
+        elif k == ord("o") and sel and stack:
+            plan, suffix = (sel[1], "") if len(stack) == 1 else (stack[-1], page_url(sel[1], stack[-1]))
+            try:
+                name = picker(scr, default_browser(browser))
+            except curses.error:
+                name, msg = None, "terminal too small for the browser picker"
+            if name:
+                try:
+                    url = start(plan)[1] + suffix
+                    msg = launch(url, name) or f"opened {url} in {name}"
+                except SystemExit as e:                 # serve.py die()
+                    msg = str(e.code)
+        elif k == ord("k") and sel and len(stack) == 1:
+            hit = serving(reg, sel[1])
+            if not hit:
+                msg = f"{sel[0]} isn't running"
+            else:
+                msg, ok = stop(*hit, root, live())
+                if ok:
+                    wait_gone([hit[0]])
+
+
+# ---------- commands ----------
+
+def cmd_ls(a):
+    reg = live()
+    if not reg:
+        print("no live servers")
+        return
+    print("\n".join(ls_lines(reg, plans_root())))
+
+
+def cmd_kill(a):
+    if a.ids and (a.all or a.older_than is not None):
+        die("give ids, or --all / --older-than, not both")
+    if not (a.ids or a.all or a.older_than is not None):
+        die("kill needs ids (the ID column of `plan-pilot ls`), --all, or --older-than")
+    reg, root = live(), plans_root()
+    old = lambda r: a.older_than is None or (age_seconds(r.get("started")) or 0) > a.older_than
+    pick = a.ids or sorted((p for p, r in reg.items() if old(r)), key=int)
+    if not a.ids:
+        if not pick:
+            print("nothing to stop")
+            return
+        for p in pick:
+            print(f"  {p}  {label(reg[p]['plan'], root)[1]}  {age(reg[p].get('started'))}")
+        try:
+            yes = input(f"stop {len(pick)} server(s)? [y/N] ").strip().lower() in ("y", "yes")
+        except EOFError:
+            print()
+            yes = False
+        if not yes:
+            print("nothing stopped")
+            return
+    cur, hit = live(), []                   # re-read: the registry may have moved while the prompt waited
+    for p in pick:
+        if p not in reg:
+            print(f"skip {p}: no live server with that id" if p.isdigit()
+                  else f"skip {p}: ids are the ports in the ID column of `plan-pilot ls`")
+            continue
+        msg, ok = stop(p, reg[p], root, cur)
+        print(msg)
+        hit += [p] if ok else []
+    wait_gone(hit)
+
+
+def cmd_open(a):
+    reg = live()
+    if a.target.isdigit() and a.target in reg:
+        url = f"http://127.0.0.1:{a.target}/"
+        print(url)
+    elif a.target.isdigit() and int(a.target) in PORT_RANGE:
+        die(f"no live server on {a.target}")
+    else:
+        out, url = start(plan_dir(a.target))
+        print(out)
+    err = launch(url, a.browser)
+    if err:
+        die(err)
+
+
+def cmd_browse(a):
+    root = plans_root()
+    if not root.is_dir():
+        die(f"plans_root {root} is not a directory")
+    os.environ.setdefault("ESCDELAY", "25")      # Esc in the picker shouldn't lag a second
+    curses.wrapper(tui, root, a.browser)
+
+
+def cmd_install(a):
+    dest = Path.home() / ".local/bin/plan-pilot"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    replaced = dest.exists() or dest.is_symlink()
+    if replaced:                                # unlink, so a symlink here is replaced rather than written through
+        dest.unlink()
+    dest.write_text(LAUNCHER)
+    dest.chmod(0o755)
+    print(f"{'replaced' if replaced else 'wrote'} {tilde(str(dest))}")
+    on_path = any(Path(p).expanduser() == dest.parent for p in os.environ.get("PATH", "").split(os.pathsep) if p)
+    if not on_path:
+        print(f"{tilde(str(dest.parent))} is not on your PATH; add this to ~/.zshrc (or your shell's rc file):\n"
+              '  export PATH="$HOME/.local/bin:$PATH"')
+
+
+BROWSER_HELP = (f"browser: {', '.join(BROWSERS)}, or any app name `open -a` accepts "
+                "(default: $PLAN_PILOT_BROWSER, else chrome)")
+RAW = argparse.RawDescriptionHelpFormatter
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="plan-pilot", description=__doc__, formatter_class=RAW, epilog="""\
+`plan-pilot <command> -h` shows each command's arguments and examples.
+
+environment:
+  PLAN_PILOT_BROWSER      default browser for open/browse: chrome, safari, firefox,
+                          arc, edge, or any app name `open -a` accepts
+  CLAUDE_PLAN_PILOT_HOME  registry dir instead of ~/.claude-plan-pilot
+""")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{ls,kill,open,browse,install}")
+
+    s = sub.add_parser("ls", help="list live plan servers, grouped by feature", formatter_class=RAW,
+                       description="List live plan servers from the registry, grouped by feature: the first\n"
+                                   "folder under plans_root. Servers outside it are grouped as `other`.",
+                       epilog="columns:\n  ID    port; pass it to `kill` or `open`\n  NAME  plan folder\n"
+                              "  AGE   time since the server started (5d, 2h, 25m)\n  URL   page address\n"
+                              "  PATH  the served dir\n\nexample:\n  plan-pilot ls")
+    s.set_defaults(fn=cmd_ls)
+
+    s = sub.add_parser("kill", aliases=["kill-session"], help="stop servers by ID", formatter_class=RAW,
+                       description="Stop plan servers. `kill-session` is an alias for `kill`.\n\n"
+                                   "Given ids stop at once; --all and --older-than list what they'd stop and ask\n"
+                                   "y/N first, reading one line from stdin (so `echo y | plan-pilot kill --all`\n"
+                                   "works). Before SIGTERM, each server's process must still be a serve.py plan\n"
+                                   "server with the pid that was listed; any that isn't, and any id with no live\n"
+                                   "server, is skipped and the rest still run.",
+                       epilog="examples:\n  plan-pilot kill 8791 8792         stop two servers\n"
+                              "  plan-pilot kill --all             stop every live server (asks first)\n"
+                              "  plan-pilot kill --older-than 3d   stop servers started over 3 days ago (asks first)")
+    s.add_argument("ids", nargs="*", metavar="ID", help="server id: the port in the ID column of `plan-pilot ls`, e.g. 8791")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--all", action="store_true", help="stop every live server (lists them and asks y/n)")
+    g.add_argument("--older-than", type=duration, metavar="AGE",
+                   help="stop servers older than AGE: a number + d (days), h (hours) or m (minutes), "
+                        "e.g. 3d, 2h, 25m (lists them and asks y/n)")
+    s.set_defaults(fn=cmd_kill)
+
+    s = sub.add_parser("open", help="open a plan in a browser, starting its server if needed", formatter_class=RAW,
+                       description="Open a plan page in a browser. A live server for the plan is reused;\n"
+                                   "otherwise `serve.py start` starts one in the background and the command\n"
+                                   "returns at once.",
+                       epilog="TARGET is resolved in this order:\n"
+                              "  1. live port    a port from `plan-pilot ls`: 8791 (a port in 8790-8839 with\n"
+                              "                  no live server is an error)\n"
+                              "  2. path         an existing dir or .md file: ./my-plan, ~/x/plan.md\n"
+                              "  3. feature/plan a plan under plans_root: user-verification/kids-vpc-endpoint\n"
+                              "                  (falls back to <feature>/plan-pilot/<plan>, the older layout)\n"
+                              "  4. plan         a bare plan folder name searched for under plans_root;\n"
+                              "                  several matches are listed and nothing opens\n\n"
+                              "examples:\n  plan-pilot open 8791\n  plan-pilot open kids-vpc-endpoint --browser safari\n"
+                              "  PLAN_PILOT_BROWSER=arc plan-pilot open user-verification/kids-vpc-endpoint")
+    s.add_argument("target", metavar="TARGET", help="port, path, feature/plan, or bare plan name (see below)")
+    s.add_argument("--browser", "-b", metavar="NAME", help=BROWSER_HELP)
+    s.set_defaults(fn=cmd_open)
+
+    s = sub.add_parser("browse", help="full-screen browser over features, plans and pages", formatter_class=RAW,
+                       description="Full-screen browser over plans_root: features -> plans -> the plan's pages\n"
+                                   "(plan.md shows as `index`). Plans with a live server show `● <port>`.",
+                       epilog="keys:\n  ↑ ↓      move\n  → Enter  go in (features -> plans -> pages)\n  ←        go out\n"
+                              "  o        open the selected plan or page: pick a browser (↑↓, Enter; Esc cancels)\n"
+                              "  k        stop the selected plan's server (plan rows marked ●)\n"
+                              "  /        filter this level: type, Enter applies (empty clears), Esc cancels\n"
+                              "  q        quit (Ctrl-C works too)\n\n"
+                              "example:\n  plan-pilot browse --browser firefox")
+    s.add_argument("--browser", "-b", metavar="NAME", help="preselected in the `o` picker; " + BROWSER_HELP)
+    s.set_defaults(fn=cmd_browse)
+
+    s = sub.add_parser("install", help="write the ~/.local/bin/plan-pilot launcher (run once)", formatter_class=RAW,
+                       description="Write ~/.local/bin/plan-pilot, a 2-line launcher that runs the currently\n"
+                                   "installed plugin's bin/plan-pilot, so plugin updates need nothing. An existing\n"
+                                   "file or symlink there is replaced (a symlink's target is left alone). It never\n"
+                                   "edits your shell rc; if ~/.local/bin isn't on PATH it prints the line to add.",
+                       epilog="run once, from a Claude session or by this script's full path:\n  plan-pilot install")
+    s.set_defaults(fn=cmd_install)
+
+    a = ap.parse_args(argv)
+    try:
+        a.fn(a)
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    main()
